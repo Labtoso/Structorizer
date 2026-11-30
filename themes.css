@@ -33,16 +33,25 @@
   --muted: color-mix(in srgb, var(--ink) 72%, var(--sheet));
   --line: color-mix(in srgb, var(--ink) 73%, var(--sheet));
   --border: color-mix(in srgb, var(--ink) 19%, var(--sheet));
-  --dot: color-mix(in srgb, var(--ink) 22%, var(--base));
   --surface-2: color-mix(in srgb, var(--base) 65%, var(--sheet));
   --accent-soft: color-mix(in srgb, var(--brand) 15%, var(--sheet));
   --accent-text: color-mix(in srgb, var(--ink) 65%, var(--brand));
   --hover: var(--accent-soft); --slot: var(--surface-2); --slot-hover: var(--accent-soft);
   --el-hover: var(--surface-2); --code-bg: var(--surface-2); --code-text: var(--text); --code-border: var(--border);
 }
-:root:is([data-theme="oled"],[data-theme="midnight"],[data-theme="system-dark"],[data-theme="ember"]) {
+:root:is([data-theme="midnight"],[data-theme="system-dark"],[data-theme="ember"]) {
   --danger: #ff959b; --danger-soft: #492731;
 }
+/* OLED mode: any dark theme on pure black, keeping its own accent colors. */
+[data-oled] { --base: #000; --sheet: #000; }
+:root[data-oled] {
+  --surface-2: color-mix(in srgb, var(--ink) 7%, #000);
+  --border: color-mix(in srgb, var(--ink) 25%, #000);
+  --accent-soft: color-mix(in srgb, var(--brand) 22%, #000);
+}
+/* The canvas behind the diagram is plain paper: white in light themes, black in dark ones. */
+:root { --canvas: #fff; }
+:root:is([data-theme="midnight"],[data-theme="system-dark"],[data-theme="ember"]) { --canvas: #000; }
 .menubar { min-height: 50px; gap: 4px; }
 .brand { letter-spacing: -.045em; font-size: 18px; }
 .appearance-open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 6px 10px; font-weight: 600; }
@@ -53,7 +62,7 @@
 .palette h3 { letter-spacing: .09em; margin-bottom: 8px; }
 .tool { border: 1px solid var(--border); background: var(--surface); margin-bottom: 4px; }
 .tool i { background: var(--accent-soft); color: var(--accent-text); box-shadow: none; border-color: transparent; }
-#canvas { background-image: radial-gradient(var(--dot) 1px, transparent 1px), radial-gradient(ellipse at top left, var(--accent-soft), transparent 75%); background-size: 20px 20px, 100% 100%; }
+#canvas { background: var(--canvas); }
 #diagram:not(.export) { border-radius: 12px; box-shadow: 0 5px 24px color-mix(in srgb, var(--ink) 9%, transparent); }
 #diagram:not(.export) .struct > .title { background: var(--accent-soft); font-family: 'JetBrains Mono', monospace; color: var(--accent-text); }
 #startDialog { width: min(710px, calc(100vw - 28px)); padding: 0; overflow: auto; }
@@ -96,9 +105,15 @@
 @media (max-width: 400px) { .theme-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
-[data-theme="oled"] {
-  --base: #000; --sheet: #000; --ink: #f3fbf6; --brand: #297854;
-  --cover: #092619; --highlight: #a1f6bb; color-scheme: dark;
-}
-:root[data-theme="oled"] { --line: #acbdb4; --border: #414942; --slot: #080b09; }
-:root[data-theme="oled"] #canvas { background: #000; }
+.oled-option { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.oled-option b { display: block; }
+.oled-option small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.oled-option .oled-unavailable, .oled-option.unavailable .oled-available { display: none; }
+.oled-option.unavailable .oled-unavailable { display: block; }
+.oled-option.unavailable { cursor: default; }
+.oled-option.unavailable b { opacity: .6; }
+.oled-option input { appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: var(--border); cursor: inherit; transition: background .15s; }
+.oled-option input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: transform .15s; }
+.oled-option input:checked { background: var(--brand); }
+.oled-option input:checked::after { transform: translateX(16px); }
+.oled-option input:disabled { opacity: .5; }

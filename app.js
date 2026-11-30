@@ -159,8 +159,8 @@ function localizeProject(p) {
   });
 }
 
-function setLanguage(code) {
-  lang = code;
+function setLanguage(value) {
+  chooseLanguage(value);
   saveLanguage();
   applyLanguage();
   if (project) {
@@ -172,9 +172,9 @@ function setLanguage(code) {
 function applyLanguage() {
   translatePage();
   updateSidebarToggle();
-  $('#langSelect').value = lang;
+  $('#langSelect').value = langChoice;
   document.querySelectorAll('#langPicker button').forEach((b) => {
-    const active = b.dataset.lang === lang;
+    const active = b.dataset.lang === langChoice;
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', active);
   });
@@ -357,6 +357,8 @@ document.fonts?.ready.then(() => layoutDecisions());
 
 // A saved proportion belongs to the If node, so nested diagrams, undo and
 // file/image exports use the same layout. Older files keep automatic sizing.
+const SNAP_DISTANCE = 12; // px around the middle of an If where its divider snaps
+
 function addBranchDivider(row, node) {
   const first = row.firstElementChild;
   const grip = document.createElement('div');
@@ -380,11 +382,16 @@ function addBranchDivider(row, node) {
   let pointer = null;
   let offset = 0;
   let pending = null;
-  function preview(x) {
+  // While dragging, the divider snaps to the middle of this If element when it comes close.
+  function preview(x, snap = false) {
     const bounds = row.getBoundingClientRect();
     const minimum = parseFloat(getComputedStyle(first).minWidth) || 96;
     if (bounds.width <= 2 * minimum) return;
-    pending = Math.max(minimum, Math.min(bounds.width - minimum, x - bounds.left)) / bounds.width;
+    let position = Math.max(minimum, Math.min(bounds.width - minimum, x - bounds.left));
+    const centered = snap && Math.abs(position - bounds.width / 2) <= SNAP_DISTANCE;
+    if (centered) position = bounds.width / 2;
+    grip.classList.toggle('snapped', centered);
+    pending = position / bounds.width;
     display(pending);
     layoutDecisions();
   }
@@ -407,18 +414,18 @@ function addBranchDivider(row, node) {
     grip.classList.add('active');
   };
   grip.onpointermove = event => {
-    if (event.pointerId === pointer) preview(event.clientX - offset);
+    if (event.pointerId === pointer) preview(event.clientX - offset, true);
   };
   grip.onpointerup = event => {
     if (event.pointerId !== pointer) return;
     pointer = null;
-    grip.classList.remove('active');
+    grip.classList.remove('active', 'snapped');
     finish();
   };
   grip.onlostpointercapture = () => {
     if (pointer === null) return;
     pointer = pending = null;
-    grip.classList.remove('active');
+    grip.classList.remove('active', 'snapped');
     display(node.splitRatio);
     layoutDecisions();
   };
@@ -1244,14 +1251,14 @@ $('#startDialog').addEventListener('close', () => {
 });
 
 /* language choice: buttons in the start dialog, dropdown in the menu bar */
-Object.entries(LANGS).forEach(([code, name]) => {
+LANG_CHOICES.forEach(({ value, name }) => {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = name;
-  b.dataset.lang = code;
-  b.onclick = () => setLanguage(code);
+  b.dataset.lang = value;
+  b.onclick = () => setLanguage(value);
   $('#langPicker').append(b);
-  $('#langSelect').add(new Option(name, code));
+  $('#langSelect').add(new Option(name, value));
 });
 $('#langSelect').onchange = (e) => setLanguage(e.target.value);
 

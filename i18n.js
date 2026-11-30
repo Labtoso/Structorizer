@@ -1,11 +1,9 @@
 'use strict';
 
 /* =========================================================
-   Translations. To add a language: add it to LANGS and I18N.
+   Translations. To add a language: add it to LANG_CHOICES and I18N.
    Missing keys fall back to English.
    ========================================================= */
-
-const LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano' };
 
 const I18N = {
   de: {
@@ -17,12 +15,12 @@ const I18N = {
     'sidebar.size': 'Seitenleistenbreite',
     'image.format': 'Format',
     'image.font': 'Schriftgröße',
-    'image.width': 'Bildbreite (px)',
-    'image.invalidWidth': 'Bitte 128 bis 8192 ganze Pixel eingeben.',
+    'image.width': 'Auflösung',
     'image.light': 'Hell',
     'image.dark': 'Dunkel',
     'image.busy': 'Bild wird gerendert …',
-    'image.large': 'Bild zu groß. Wähle eine geringere Bildbreite.',
+    'image.large': 'Bild zu groß für diesen Browser. Wähle eine geringere Auflösung.',
+    'appearance.oled': 'OLED-Modus', 'appearance.oledHint': 'Reines Schwarz für dunkle Designs', 'appearance.oledLight': 'Nur für dunkle Designs verfügbar',
     'appearance': 'Design', 'appearance.system': 'System',
     'menu.file': 'Datei', 'menu.edit': 'Bearbeiten', 'menu.help': 'Hilfe',
     'action.new': 'Neues Projekt', 'action.open': 'Projekt/Datei öffnen', 'action.save': 'Download',
@@ -133,12 +131,12 @@ const I18N = {
     'sidebar.size': 'Sidebar width',
     'image.format': 'Format',
     'image.font': 'Font size',
-    'image.width': 'Width (px)',
-    'image.invalidWidth': 'Enter a whole number from 128 to 8192.',
+    'image.width': 'Resolution',
     'image.light': 'Light',
     'image.dark': 'Dark',
     'image.busy': 'Rendering image…',
-    'image.large': 'Image too large. Choose a smaller image width.',
+    'image.large': 'Image too large for this browser. Choose a lower resolution.',
+    'appearance.oled': 'OLED mode', 'appearance.oledHint': 'Pure black for dark themes', 'appearance.oledLight': 'Only available for dark themes',
     'appearance': 'Appearance', 'appearance.system': 'System',
     'menu.file': 'File', 'menu.edit': 'Edit', 'menu.help': 'Help',
     'action.new': 'New project', 'action.open': 'Open project/file', 'action.save': 'Download',
@@ -249,12 +247,12 @@ const I18N = {
     'sidebar.size': 'Largeur du panneau',
     'image.format': 'Format',
     'image.font': 'Taille du texte',
-    'image.width': 'Largeur (px)',
-    'image.invalidWidth': 'Saisissez un entier entre 128 et 8192.',
+    'image.width': 'Résolution',
     'image.light': 'Clair',
     'image.dark': 'Sombre',
     'image.busy': 'Rendu en cours…',
-    'image.large': 'Image trop grande. Réduisez la largeur.',
+    'image.large': 'Image trop grande pour ce navigateur. Choisissez une résolution plus basse.',
+    'appearance.oled': 'Mode OLED', 'appearance.oledHint': 'Noir pur pour les thèmes sombres', 'appearance.oledLight': 'Disponible uniquement pour les thèmes sombres',
     'appearance': 'Apparence', 'appearance.system': 'Système',
     'menu.file': 'Fichier', 'menu.edit': 'Édition', 'menu.help': 'Aide',
     'action.new': 'Nouveau projet', 'action.open': 'Ouvrir un projet/fichier', 'action.save': 'Télécharger',
@@ -365,12 +363,12 @@ const I18N = {
     'sidebar.size': 'Larghezza del pannello',
     'image.format': 'Formato',
     'image.font': 'Dimensione testo',
-    'image.width': 'Larghezza (px)',
-    'image.invalidWidth': 'Inserisci un intero tra 128 e 8192.',
+    'image.width': 'Risoluzione',
     'image.light': 'Chiaro',
     'image.dark': 'Scuro',
     'image.busy': 'Rendering in corso…',
-    'image.large': 'Immagine troppo grande. Riduci la larghezza.',
+    'image.large': 'Immagine troppo grande per questo browser. Scegli una risoluzione più bassa.',
+    'appearance.oled': 'Modalità OLED', 'appearance.oledHint': 'Nero puro per i temi scuri', 'appearance.oledLight': 'Disponibile solo per i temi scuri',
     'appearance': 'Aspetto', 'appearance.system': 'Sistema',
     'menu.file': 'File', 'menu.edit': 'Modifica', 'menu.help': 'Aiuto',
     'action.new': 'Nuovo progetto', 'action.open': 'Apri progetto/file', 'action.save': 'Scarica',
@@ -475,25 +473,50 @@ const I18N = {
 
 const LANGUAGE_KEY = 'structorizer.language';
 
+/* A language choice sets the interface language and the language the diagrams are
+   drawn in (true/false or wahr/falsch, default texts, function names). Usually
+   both are the same; the mixed entries keep one and switch the other. */
+const LANG_CHOICES = [
+  { value: 'de', ui: 'de', render: 'de', name: 'Deutsch' },
+  { value: 'de-en', ui: 'de', render: 'en', name: 'Deutsch (English Render)' },
+  { value: 'en', ui: 'en', render: 'en', name: 'English' },
+  { value: 'en-de', ui: 'en', render: 'de', name: 'English (Deutsch Render)' },
+  { value: 'fr', ui: 'fr', render: 'fr', name: 'Français' },
+  { value: 'it', ui: 'it', render: 'it', name: 'Italiano' },
+];
+
+// Texts that belong to the diagram itself and therefore follow the render language
+const RENDER_KEY = /^(branch\.(true|false)|el\.\w+\.text|case\.default|diagram\.(main|function)|project\.default)$/;
+
+const choiceOf = (value) => LANG_CHOICES.find((c) => c.value === value) || null;
+
 function savedLanguage() {
-  try {
-    const value = localStorage.getItem(LANGUAGE_KEY);
-    return Object.hasOwn(LANGS, value) ? value : null;
-  } catch { return null; }
+  try { return choiceOf(localStorage.getItem(LANGUAGE_KEY))?.value || null; } catch { return null; }
 }
 
 // English unless the visitor has picked another language (start dialog or menu)
 const DEFAULT_LANG = 'en';
 
-let lang = savedLanguage() || DEFAULT_LANG;
+let langChoice = savedLanguage() || DEFAULT_LANG;
+let lang = choiceOf(langChoice).ui;
+let renderLang = choiceOf(langChoice).render;
+
+/** Switch to one of LANG_CHOICES (by value). */
+function chooseLanguage(value) {
+  const choice = choiceOf(value) || choiceOf(DEFAULT_LANG);
+  langChoice = choice.value;
+  lang = choice.ui;
+  renderLang = choice.render;
+}
 
 function saveLanguage() {
-  try { localStorage.setItem(LANGUAGE_KEY, lang); } catch { /* Memory-only session. */ }
+  try { localStorage.setItem(LANGUAGE_KEY, langChoice); } catch { /* Memory-only session. */ }
 }
 
 /** Translate a key; {placeholders} are filled from params. */
 function tr(key, params = {}) {
-  const text = I18N[lang][key] ?? I18N.en[key] ?? key;
+  const code = RENDER_KEY.test(key) ? renderLang : lang;
+  const text = I18N[code][key] ?? I18N.en[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (m, name) => (name in params ? params[name] : m));
 }
 
