@@ -1,5 +1,11 @@
 'use strict';
 
+// Largest canvas the browser can encode: Safari (and every iOS browser) stops at
+// 16.7 megapixels; Chrome and Firefox allow 268 megapixels and 32767 px per side.
+const MAX_CANVAS = IS_IOS || /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)
+  ? { area: 16777216, side: 16384 }
+  : { area: 268435456, side: 32767 };
+
 // Render an independent copy so changing export settings never disturbs the editor.
 function openImageExport() {
   if (!project) return;
@@ -35,12 +41,7 @@ function openImageExport() {
       while (!closed && dialog.open) {
         const requested = revision;
         const mode = $('#imageMode').value;
-        const widthInput = $('#imageWidth');
-        if (!widthInput.validity.valid) {
-          status.textContent = tr('image.invalidWidth');
-          return;
-        }
-        const width = widthInput.valueAsNumber;
+        const width = Number($('#imageWidth').value);
         const fontScale = Number($('#imageFont').value);
         const jpeg = $('#imageFormat').value === 'JPEG';
         const stage = document.createElement('div');
@@ -65,7 +66,7 @@ function openImageExport() {
           }
           const scale = width / stage.offsetWidth;
           const height = Math.ceil(stage.offsetHeight * scale);
-          if (width * height > 16777216 || Math.max(width, height) > 16384) throw new RangeError();
+          if (width * height > MAX_CANVAS.area || Math.max(width, height) > MAX_CANVAS.side) throw new RangeError();
           // Embedded SVGs are rendered as standalone images by html2canvas.
           for (const svg of stage.querySelectorAll('svg')) {
             const bounds = svg.getBoundingClientRect();

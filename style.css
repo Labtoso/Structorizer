@@ -14,7 +14,6 @@
   --accent-text: #4343b8;
   --danger: #e5484d;
   --danger-soft: #fdecec;
-  --dot: #d6d9e0;
 
   /* diagram (paper) */
   --paper: #ffffff;
@@ -79,7 +78,7 @@ kbd { font-family: inherit; }
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 
 #langSelect {
-  margin-left: auto; max-width: 112px; padding: 5px 6px; font: inherit; font-size: 13px; color: var(--muted);
+  margin-left: auto; max-width: 200px; padding: 5px 6px; font: inherit; font-size: 13px; color: var(--muted);
   background: var(--surface); border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
 }
 @media (hover: hover) { #langSelect:hover { color: var(--text); background: var(--hover); } }
@@ -194,9 +193,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
    ========================================================= */
 #canvas {
   flex: 1; overflow: auto; padding: 32px;
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-  background-size: 18px 18px;
+  background: var(--canvas, var(--bg));
 }
 /* The diagram is as wide as the visible canvas (wider, with scrolling, only when its content
    needs the room) and only as high as its content */
@@ -353,8 +350,8 @@ body.running .side-scroll { opacity: .45; }
 body.running #diagram .el.selected { outline: 0; box-shadow: none; }
 
 
-  :is([data-theme="oled"], [data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) #diagram .run-current, :is([data-theme="oled"], [data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) #runVars tr.changed td { background: #4a3a10 !important; }
-  :is([data-theme="oled"], [data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) .run-status.done { background: #12321f; color: #5fd08f; }
+  :is([data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) #diagram .run-current, :is([data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) #runVars tr.changed td { background: #4a3a10 !important; }
+  :is([data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) .run-status.done { background: #12321f; color: #5fd08f; }
 /* Narrow windows and portrait iPad: the run panel sits at the bottom (two columns) so the
    diagram keeps the full width */
 @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
@@ -411,7 +408,7 @@ dialog::backdrop { background: rgba(15, 17, 21, .35); backdrop-filter: blur(4px)
 }
 @media (hover: hover) { #startDialog button:not(:disabled):hover { background: var(--hover); } }
 #startDialog button:disabled { color: var(--muted); opacity: .6; cursor: default; }
-#startDialog .lang-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+#startDialog .lang-picker { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 #startDialog .lang-picker button { width: auto; margin: 0; padding: 7px 2px; font-size: 12.5px; font-weight: 500; }
 #startDialog .lang-picker button.active,
 #startDialog .lang-picker button.active:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
@@ -601,4 +598,9 @@ body.collapsed #sidebarGrip { display: none; }
 .branch-divider:is(:hover, :focus-visible, .active)::after {
   content: ''; position: absolute; inset: 0 auto 0 calc(50% - 1px);
   width: 3px; background: var(--accent); border-radius: 2px;
+}
+/* At the middle of the If: a short marker above and below shows the snap */
+.branch-divider.snapped::before {
+  content: ''; position: absolute; inset: -6px auto -6px calc(50% - 3px);
+  width: 7px; border-block: 2px solid var(--accent);
 }
