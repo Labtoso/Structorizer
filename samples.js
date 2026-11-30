@@ -238,9 +238,9 @@ async function openSample(s) {
   loadProject(sampleProject(s));
 }
 
-/** A new project made from a sample, titled in the current language. */
+/** A new project made from a sample, titled in the language diagrams are drawn in. */
 function sampleProject(sample) {
-  const title = sample.title[lang] || sample.title.en;
+  const title = sample.title[renderLang] || sample.title.en;
   return {
     title,
     auto: false,
