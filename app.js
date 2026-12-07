@@ -372,14 +372,36 @@ function layoutDecisions(root = document.querySelector('#diagram')) {
       divider.setAttribute('aria-valuenow', Math.round(100 * split / w));
     }
     const band = isSwitch ? Math.max(...branches.map((b) => b.offsetHeight)) + 6 : 0;
-    const yMeet = h - band;
+    // Height so that the condition stays above both diagonals (it used to be crossed by them)
+    const cond = head.querySelector('.cond');
+    const range = document.createRange();
+    range.selectNodeContents(cond);
+    const t = range.getBoundingClientRect();
+    const em = parseFloat(getComputedStyle(head).fontSize) || 16;
+    // the triangle needs room beside the text: the head is at least ~1.6 × as wide as the condition
+    const minW = Math.ceil(t.width * 1.6 + 2 * em);
+    if (parseFloat(head.style.minWidth || 0) !== minW) head.style.minWidth = `${minW}px`;
+    const below = (isSwitch ? 0 : branches[0]?.offsetHeight || 0); // If: room for "true" / "false"
+    let need = Math.max(2.1 * em, t.bottom - base.top + 0.35 * em);
+    if (t.width > 0 && w > 0) {
+      const xl = t.left - base.left - 0.3 * em;
+      const xr = t.right - base.left + 0.3 * em;
+      const top = t.bottom - base.top + 0.25 * em;
+      if (xl > 0 && xl < split) need = Math.max(need, (top * split) / xl);
+      if (xr < w && xr > split) need = Math.max(need, (top * (w - split)) / (w - xr));
+      need = Math.min(need, 8 * top); // very wide texts: keep it bounded
+    }
+    const height = Math.ceil(need + Math.max(band, below));
+    if (Math.abs(head.offsetHeight - height) > 1) head.style.height = `${height}px`;
+    const h2 = head.getBoundingClientRect().height;
+    const yMeet = h2 - band;
     const lineY = (x) => (x <= split ? (yMeet * x) / split : yMeet * (1 - (x - split) / (w - split)));
 
     const [l1, l2, dividers] = head.querySelectorAll('line, path');
     l1.setAttribute('x1', 0); l1.setAttribute('y1', 0); l1.setAttribute('x2', split); l1.setAttribute('y2', yMeet);
     l2.setAttribute('x1', split); l2.setAttribute('y1', yMeet); l2.setAttribute('x2', w); l2.setAttribute('y2', 0);
     dividers.setAttribute('d', isSwitch
-      ? edges.slice(1).map((e) => `M${e.left} ${lineY(e.left)}V${h}`).join('')
+      ? edges.slice(1).map((e) => `M${e.left} ${lineY(e.left)}V${h2}`).join('')
       : '');
 
     branches.forEach((b, i) => {
@@ -414,10 +436,12 @@ function addBranchDivider(row, node) {
   grip.setAttribute('aria-valuemax', '100');
   row.append(grip);
 
+  // Without a saved proportion both branches get the same width where their content allows,
+  // so the tip of the triangle sits in the middle.
   function display(ratio) {
     first.style.flex = Number.isFinite(ratio) && ratio > 0 && ratio < 1
-      ? '0 1 ' + (ratio * 100) + '%' : '';
-    row.children[1].style.flex = first.style.flex ? '1 1 0' : '';
+      ? '0 1 ' + (ratio * 100) + '%' : '1 1 0';
+    row.children[1].style.flex = '1 1 0';
   }
   display(node.splitRatio);
 
@@ -429,11 +453,12 @@ function addBranchDivider(row, node) {
     const minimum = parseFloat(getComputedStyle(first).minWidth) || 96;
     if (bounds.width <= 2 * minimum) return;
     pending = Math.max(minimum, Math.min(bounds.width - minimum, x - bounds.left)) / bounds.width;
+    if (Math.abs(pending - 0.5) < 0.04) pending = 0.5; // snaps to the middle
     display(pending);
     layoutDecisions();
   }
   function finish(keyboard = false) {
-    if (pending === null || pending === node.splitRatio) return;
+    if (pending === null || pending === node.splitRatio) { pending = null; return; }
     snapshot();
     node.splitRatio = pending;
     pending = null;
@@ -474,6 +499,13 @@ function addBranchDivider(row, node) {
     preview(first.getBoundingClientRect().right + (event.key === 'ArrowLeft' ? -step : step));
     finish(true);
   };
+  // double click: tip of the triangle exactly in the middle
+  grip.addEventListener('dblclick', () => {
+    if (node.splitRatio === 0.5) return;
+    snapshot();
+    node.splitRatio = 0.5;
+    commit();
+  });
   for (const type of ['click', 'dblclick', 'touchstart', 'dragstart']) {
     grip.addEventListener(type, event => {
       event.stopPropagation();
