@@ -78,11 +78,24 @@ kbd { font-family: inherit; }
 
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 
-#langSelect {
-  margin-left: auto; max-width: 112px; padding: 5px 6px; font: inherit; font-size: 13px; color: var(--muted);
-  background: var(--surface); border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
+/* language: a menu like the others instead of the browser's own select list */
+.lang-menu { margin-left: 3px; }
+.lang-title {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
 }
-@media (hover: hover) { #langSelect:hover { color: var(--text); background: var(--hover); } }
+.lang-title svg { color: var(--muted); transition: transform .15s; }
+.lang-menu.open .lang-title svg { transform: rotate(180deg); }
+.lang-menu .menu-items { left: auto; right: 0; min-width: 170px; }
+.lang-menu .menu-items button svg { color: var(--accent); visibility: hidden; }
+.lang-menu .menu-items button.active { color: var(--accent-text); font-weight: 600; }
+.lang-menu .menu-items button.active svg { visibility: visible; }
+.menu-items a.menu-link {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 7px;
+  font-size: 13.5px; color: inherit; text-decoration: none;
+}
+.menu-items a.menu-link span:last-child { color: var(--muted); }
+@media (hover: hover) { .menu-items a.menu-link:hover { background: var(--hover); } }
 
 /* =========================================================
    Tabs
@@ -528,7 +541,7 @@ dialog.info .close {
   input, textarea, select { font-size: max(16px, 1em) !important; }
 }
 @media (hover: none) {
-  .menu-items button:not(:disabled):active, .tool:active, .tab:active, .collapse:active, #langSelect:active,
+  .menu-items button:not(:disabled):active, .tool:active, .tab:active, .collapse:active, .lang-title:active,
   .props .small:active, .prop-actions button:not(:disabled):active, .run-controls button:not(:disabled):active,
   #startDialog button:not(:disabled):active, .ask-actions button:active, dialog.info .close:active,
   #runPanel .close:active, .code-tabs button:active { background: var(--hover); }
@@ -551,7 +564,7 @@ dialog.info .close {
   .case-row button { min-width: 40px; }
   .collapse { height: 44px; }
   /* iOS zooms into fields with text smaller than 16px */
-  .props textarea, .props input, #startDialog input, #askDialog input, #langSelect { font-size: 16px; }
+  .props textarea, .props input, #startDialog input, #askDialog input { font-size: 16px; }
   .label { min-height: 2.8em; }
 }
 
@@ -689,3 +702,22 @@ body.collapsed #sidebarGrip { display: none; }
 #editDialog .opt-checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
 #editDialog .opt-checks input { accent-color: var(--accent); }
 #editDialog [hidden] { display: none !important; }
+
+/* About */
+.about { max-width: 460px; }
+.about-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.about-logo { width: 52px; height: 52px; border-radius: 14px; box-shadow: var(--shadow); }
+.about-head h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+.about-head p { margin: 2px 0 0; color: var(--accent-text); font-weight: 600; font-size: 14px; }
+.about-lead { margin: 0 0 12px; line-height: 1.55; }
+#infoBody .about-points, .about-points { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.about-points li {
+  padding: 9px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); line-height: 1.45; font-size: 13.5px;
+}
+.about-points b { color: var(--accent-text); }
+.about-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted);
+}
+.about-foot a { color: var(--accent-text); font-weight: 600; text-decoration: none; }
+.about-foot a:hover { text-decoration: underline; }

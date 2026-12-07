@@ -13,7 +13,7 @@ const SHELL = [
   'vendor/fonts/inter-latin-wght-normal.woff2',
   'vendor/fonts/jetbrains-mono-latin-wght-normal.woff2',
   'style.css?v=29',
-  'themes.css?v=4',
+  'themes.css?v=5',
   'themes.js?v=3',
   'i18n.js?v=21',
   'app.js?v=22',
