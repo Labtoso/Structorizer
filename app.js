@@ -4,7 +4,8 @@
    Structorizer v2 – plain JS, no build step.
    Data model:
      project = { title, active, diagrams: [{ name, body: [node] }] }
-     node    = { id, type, text, body? , yes?, no?, cases?: [{ label, body }] }
+     node    = { id, type, text, body? , yes?, no?, cases?: [{ label, body }], threads?,
+                 catch?, fin? (try), comment?, color?, disabled?, collapsed?, breakpoint? }
    ========================================================= */
 
 const STORAGE_KEY = 'structorizer-v2';
@@ -33,6 +34,7 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = true;
 });
 let selectedId = null;
+let extentId = null; // other end of a selected range of neighbours (Shift+click), or null
 let past = [];
 let future = [];
 let runner = null; // step-through run in progress (run.js)
@@ -44,7 +46,8 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 function createNode(type) {
   // auto = still the default text, so it follows the selected language
   const n = { id: uid(), type, text: tr(`el.${type}.text`), auto: true };
-  if (['while', 'dowhile', 'for'].includes(type)) n.body = [];
+  if (['while', 'dowhile', 'for', 'forever'].includes(type)) n.body = [];
+  if (type === 'try') { n.body = []; n.catch = []; n.fin = []; }
   if (type === 'if') { n.yes = []; n.no = []; }
   if (type === 'switch') n.cases = [{ label: '1', body: [] }, { label: '2', body: [] }, { label: tr('case.default'), auto: true, body: [] }];
   if (type === 'parallel') n.threads = [[], []];
@@ -52,6 +55,7 @@ function createNode(type) {
 }
 
 function childLists(node) {
+  if (node.type === 'try') return [node.body, node.catch, node.fin];
   if (node.body) return [node.body];
   if (node.type === 'if') return [node.yes, node.no];
   if (node.cases) return node.cases.map((c) => c.body);
@@ -104,6 +108,7 @@ function undo() {
   future.push(JSON.stringify(project));
   project = JSON.parse(past.pop());
   localizeProject(project);
+  extentId = null;
   selectedId = null;
   commit();
 }
@@ -113,6 +118,7 @@ function redo() {
   past.push(JSON.stringify(project));
   project = JSON.parse(future.pop());
   localizeProject(project);
+  extentId = null;
   selectedId = null;
   commit();
 }
@@ -121,6 +127,7 @@ function loadProject(p) {
   localizeProject(p);
   project = p;
   project.active = Math.min(project.active || 0, project.diagrams.length - 1);
+  extentId = null;
   selectedId = null;
   past = []; future = [];
   commit();
@@ -184,12 +191,15 @@ function applyLanguage() {
 
 const targetOf = new WeakMap(); // DOM element -> { list, index } (element or empty sequence)
 
+let selectedSet = new Set(); // ids of the selected elements (one, or a range of neighbours)
+
 function render() {
   closeMovePicker();
+  selectedSet = new Set((selection()?.nodes || []).map((n) => n.id));
   renderTabs();
   const d = diagram();
   const root = document.createElement('div');
-  root.className = 'struct';
+  root.className = project.active > 0 ? 'struct sub' : 'struct';
   const title = document.createElement('div');
   title.className = 'title';
   title.textContent = d.name;
@@ -201,6 +211,7 @@ function render() {
   layoutDecisions();
   renderProps();
   if (typeof highlightRun === 'function') highlightRun();
+  if (typeof renderAnalysis === 'function') renderAnalysis();
 }
 
 function renderSeq(list, extraClass = '') {
@@ -229,7 +240,18 @@ function renderNode(node) {
   el.className = `el ${node.type}`;
   el.dataset.id = node.id;
   el.draggable = true;
-  if (node.id === selectedId) el.classList.add('selected');
+  if (selectedSet.has(node.id)) el.classList.add('selected');
+  decorate(el, node);
+
+  // collapsed: only the first line of the text, the content is hidden
+  if (node.collapsed && childLists(node).length) {
+    el.classList.add('collapsed');
+    const first = (node.text || '').split('\n')[0] || tr(`el.${node.type}.name`);
+    const l = label(`${first} …`, 'label head');
+    l.title = tr('el.collapsedHint');
+    el.append(l);
+    return el;
+  }
 
   switch (node.type) {
     case 'instruction':
@@ -258,6 +280,20 @@ function renderNode(node) {
       el.append(body, label(node.text, 'label foot'));
       break;
     }
+    case 'forever':
+      el.append(label(node.text, 'label head'), renderSeq(node.body, 'body'), label('', 'label foot'));
+      break;
+    case 'try':
+      el.append(
+        label('try', 'label head kw'),
+        renderSeq(node.body, 'body'),
+        label(`catch ${node.text}`.trim(), 'label mid kw catch'),
+        renderSeq(node.catch, 'body'),
+        label('finally', 'label mid kw'),
+        renderSeq(node.fin, 'body'),
+        label('', 'label foot'),
+      );
+      break;
     case 'if': {
       const row = cols([node.yes, node.no]);
       addBranchDivider(row, node);
@@ -275,6 +311,14 @@ function renderNode(node) {
       break;
   }
   return el;
+}
+
+/** Look of the element's options: colour, comment, disabled, breakpoint. */
+function decorate(el, node) {
+  if (node.color) { el.dataset.color = node.color; el.style.setProperty('--el-color', `#${node.color}`); }
+  if (node.disabled) el.classList.add('disabled');
+  if (node.breakpoint) el.classList.add('breakpoint');
+  if (node.comment) { el.classList.add('has-comment'); el.title = node.comment; }
 }
 
 /** Top / bottom bar of a parallel block: diagonals in both corners (one bar per thread split). */
@@ -459,6 +503,7 @@ function renderTabs() {
     name.onclick = () => {
       if (i === project.active) return; // keep the element so a double click can rename
       project.active = i;
+      extentId = null;
       selectedId = null;
       commit();
     };
@@ -475,6 +520,7 @@ function renderTabs() {
         snapshot();
         project.diagrams.splice(i, 1);
         if (project.active >= i) project.active = Math.max(0, project.active - 1);
+        extentId = null;
         selectedId = null;
         commit();
       };
@@ -527,13 +573,16 @@ function renderProps() {
   $('#props').hidden = !hit;
   $('#deleteBtn').disabled = !hit;
   if (!hit) return;
-  $('#moveUp').disabled = hit.index === 0;
-  $('#moveDown').disabled = hit.index === hit.list.length - 1;
+  const block = selection();
+  $('#moveUp').disabled = block.index === 0;
+  $('#moveDown').disabled = block.index + block.count === block.list.length;
   const node = hit.node;
   $('#propTitle').textContent = tr(`el.${node.type}.name`);
   $('#propLabel').textContent = tr(`field.${node.type}`);
   const text = $('#propText');
   if (document.activeElement !== text) text.value = node.text;
+
+  renderOptions(node);
 
   const caseBox = $('#caseProps');
   if (node.type === 'parallel') { renderThreadProps(node, caseBox); return; }
@@ -583,6 +632,57 @@ function renderProps() {
   caseBox.append(add);
 }
 
+/* Element options (as in the original Structorizer): comment, disabled, collapsed, breakpoint, colour */
+const COLORS = ['', 'ff8080', 'ffff80', '80ff80', '80ffff', '0080ff', 'ff80c0', 'c0c0c0', 'ff8000', '8080ff'];
+
+function renderOptions(node) {
+  const comment = $('#propComment');
+  if (document.activeElement !== comment) comment.value = node.comment || '';
+  $('#optDisabled').checked = !!node.disabled;
+  $('#optCollapsed').checked = !!node.collapsed;
+  $('#optCollapsedBox').hidden = !childLists(node).length;
+  $('#optBreakpoint').checked = !!node.breakpoint;
+  const row = $('#colorRow');
+  row.setAttribute('aria-label', tr('opt.color'));
+  if (!row.children.length) {
+    COLORS.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.dataset.color = c;
+      b.setAttribute('role', 'radio');
+      if (c) b.style.setProperty('--swatch', `#${c}`);
+      b.onclick = () => setOption('color', c || undefined);
+      row.append(b);
+    });
+  }
+  row.querySelectorAll('.swatch').forEach((b) => {
+    b.title = b.dataset.color ? `#${b.dataset.color}` : tr('opt.noColor');
+    b.setAttribute('aria-checked', String((node.color || '') === b.dataset.color));
+  });
+}
+
+function setOption(key, value) {
+  const hit = selectedId && find(selectedId);
+  if (!hit) return;
+  if ((hit.node[key] ?? undefined) === (value || undefined)) return;
+  snapshot();
+  if (value) hit.node[key] = value; else delete hit.node[key];
+  commit();
+}
+
+$('#optDisabled').onchange = (e) => setOption('disabled', e.target.checked);
+$('#optCollapsed').onchange = (e) => setOption('collapsed', e.target.checked);
+$('#optBreakpoint').onchange = (e) => setOption('breakpoint', e.target.checked);
+const snapComment = snapshotOnce($('#propComment'));
+$('#propComment').addEventListener('input', (e) => {
+  const hit = find(selectedId);
+  if (!hit) return;
+  snapComment();
+  if (e.target.value) hit.node.comment = e.target.value; else delete hit.node.comment;
+  commit();
+});
+
 /** Parallel block: list of threads with remove buttons and "add thread". */
 function renderThreadProps(node, box) {
   box.replaceChildren();
@@ -625,24 +725,60 @@ $('#propText').addEventListener('input', (e) => {
 
 /* ---------------- selection & deletion ---------------- */
 
-/** Selection only toggles a class – no re-render, so double clicks keep their target. */
+/** The selected block: one element, or neighbours in the same branch selected with Shift
+ *  (as in the original). -> { list, index, count, nodes, node (the one shown in the panel) } */
+function selection() {
+  const hit = selectedId && find(selectedId);
+  if (!hit) return null;
+  const end = extentId && extentId !== selectedId ? hit.list.findIndex((n) => n.id === extentId) : -1;
+  const index = end < 0 ? hit.index : Math.min(hit.index, end);
+  const count = end < 0 ? 1 : Math.abs(end - hit.index) + 1;
+  return { list: hit.list, index, count, nodes: hit.list.slice(index, index + count), node: hit.node };
+}
+
+/** The block that a drag of this element moves: the whole selection if the element is part of it. */
+function blockOf(id) {
+  const sel = selection();
+  if (sel && sel.nodes.some((n) => n.id === id)) return sel;
+  const hit = find(id);
+  return hit && { list: hit.list, index: hit.index, count: 1, nodes: [hit.node], node: hit.node };
+}
+
+/** Show the selection: only toggles classes, no re-render, so double clicks keep their target. */
+function markSelection() {
+  selectedSet = new Set((selection()?.nodes || []).map((n) => n.id));
+  document.querySelectorAll('#diagram .el.selected').forEach((el) => el.classList.remove('selected'));
+  selectedSet.forEach((id) => document.querySelector(`#diagram .el[data-id="${id}"]`)?.classList.add('selected'));
+}
+
 function select(id) {
   closeMovePicker();
-  if (id === selectedId) return;
+  if (id === selectedId && !extentId) return;
+  extentId = null;
   selectedId = id;
-  document.querySelectorAll('#diagram .el.selected').forEach((el) => el.classList.remove('selected'));
-  if (id) document.querySelector(`#diagram .el[data-id="${id}"]`)?.classList.add('selected');
+  markSelection();
   $('#propText').blur();
   renderProps();
   if (id) $('#props').scrollIntoView({ block: 'nearest' });
 }
 
-/** Put a node after the selected one (or at the end of the diagram) and select it. */
-function placeNode(node) {
+/** Shift+click / Shift+arrow: select everything from the selected element to this neighbour. */
+function extendSelection(id) {
   const hit = selectedId && find(selectedId);
-  if (hit) hit.list.splice(hit.index + 1, 0, node);
-  else diagram().body.push(node);
-  selectedId = node.id;
+  if (!hit || !hit.list.some((n) => n.id === id)) { select(id); return; }
+  closeMovePicker();
+  extentId = id === selectedId ? null : id;
+  markSelection();
+  renderProps();
+}
+
+/** Put nodes after the selected block (or at the end of the diagram) and select them. */
+function placeNode(...nodes) {
+  const sel = selection();
+  if (sel) sel.list.splice(sel.index + sel.count, 0, ...nodes);
+  else diagram().body.push(...nodes);
+  selectedId = nodes[0].id;
+  extentId = nodes.length > 1 ? nodes[nodes.length - 1].id : null;
 }
 
 /** Insert a new element after the selected one (or at the end) – used without drag & drop. */
@@ -670,9 +806,9 @@ function cloneNode(node) {
 }
 
 function copySelected() {
-  const hit = selectedId && find(selectedId);
-  if (!hit) return false;
-  clipboard = JSON.stringify(hit.node);
+  const sel = selection();
+  if (!sel) return false;
+  clipboard = JSON.stringify(sel.count > 1 ? sel.nodes : sel.node);
   try { localStorage.setItem(CLIP_KEY, clipboard); } catch (e) { /* ignore */ }
   updateEditActions();
   return true;
@@ -684,20 +820,18 @@ function cutSelected() {
 
 function pasteClipboard() {
   if (!clipboard) return;
-  let node;
-  try { node = cloneNode(JSON.parse(clipboard)); } catch (e) { return; }
+  let nodes;
+  try { nodes = [JSON.parse(clipboard)].flat().map(cloneNode); } catch (e) { return; }
   snapshot();
-  placeNode(node);
+  placeNode(...nodes);
   commit();
 }
 
 function duplicateSelected() {
-  const hit = selectedId && find(selectedId);
-  if (!hit) return;
+  const sel = selection();
+  if (!sel) return;
   snapshot();
-  const copy = cloneNode(hit.node);
-  hit.list.splice(hit.index + 1, 0, copy);
-  selectedId = copy.id;
+  placeNode(...sel.nodes.map(cloneNode));
   commit();
 }
 
@@ -710,25 +844,66 @@ function updateEditActions() {
 }
 
 function deleteSelected() {
-  const hit = selectedId && find(selectedId);
-  if (!hit) return;
+  const sel = selection();
+  if (!sel) return;
   snapshot();
-  hit.list.splice(hit.index, 1);
+  sel.list.splice(sel.index, sel.count);
+  extentId = null;
   selectedId = null;
   commit();
 }
 
 $('#diagram').addEventListener('click', (e) => {
   const el = e.target.closest('.el');
-  select(el ? el.dataset.id : null);
+  if (el && e.shiftKey && selectedId) extendSelection(el.dataset.id);
+  else select(el ? el.dataset.id : null);
 });
+/* Keyboard as in the original: ↑ / ↓ previous / next element, ← the enclosing one,
+   → the first one inside, Shift+↑ / ↓ extends the selection within the branch. */
+function navigate(key, extend) {
+  const all = [...document.querySelectorAll('#diagram .el')];
+  if (!all.length) return;
+  const cur = selectedId && document.querySelector(`#diagram .el[data-id="${selectedId}"]`);
+  if (!cur) { select(all[0].dataset.id); return; }
+  if (extend && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    const sel = selection();
+    const endIdx = sel.list.findIndex((n) => n.id === (extentId || selectedId));
+    const next = sel.list[endIdx + (key === 'ArrowUp' ? -1 : 1)];
+    if (next) extendSelection(next.id);
+    return;
+  }
+  let target = null;
+  if (key === 'ArrowUp') target = all[all.indexOf(cur) - 1];
+  else if (key === 'ArrowDown') target = all[all.indexOf(cur) + 1];
+  else if (key === 'ArrowLeft') target = cur.parentElement.closest('.el');
+  else target = cur.querySelector('.el');
+  if (!target) return;
+  select(target.dataset.id);
+  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function editSelected() {
+  if (!selectedId) return;
+  if (IS_TOUCH) { editText(selectedId); return; }
+  $('#propText').focus();
+  $('#propText').select();
+}
+
+/** Open every collapsed element of the diagram. */
+function expandAll() {
+  const nodes = [];
+  walkNodes(diagram().body, (n) => { if (n.collapsed) nodes.push(n); });
+  if (!nodes.length) return;
+  snapshot();
+  nodes.forEach((n) => delete n.collapsed);
+  commit();
+}
+
 $('#diagram').addEventListener('dblclick', (e) => {
   const el = e.target.closest('.el');
   if (!el) return;
   select(el.dataset.id);
-  if (IS_TOUCH) { editText(el.dataset.id); return; }
-  $('#propText').focus();
-  $('#propText').select();
+  editSelected();
 });
 
 /* ---------------- edit dialog (touch) ----------------
@@ -781,25 +956,29 @@ $('#deleteBtn').onclick = deleteSelected;
 /* Move a whole subtree to a boundary between siblings. Index refers to the
    destination before removal, including for a move within the same list. */
 function canMove(src, list, index) {
-  if (!src || containsList(src.node, list)) return false;
-  return src.list !== list || (index !== src.index && index !== src.index + 1);
+  if (!src || src.nodes.some((n) => containsList(n, list))) return false;
+  return src.list !== list || index < src.index || index > src.index + src.count;
 }
 
+/** src: a block as returned by selection() / blockOf() */
 function moveBlock(src, list, index) {
   if (!canMove(src, list, index)) return;
   snapshot();
-  src.list.splice(src.index, 1);
-  if (src.list === list && src.index < index) index--;
-  list.splice(index, 0, src.node);
-  selectedId = src.node.id;
+  src.list.splice(src.index, src.count);
+  if (src.list === list && src.index < index) index -= src.count;
+  list.splice(index, 0, ...src.nodes);
+  selectedId = src.nodes[0].id;
+  extentId = src.count > 1 ? src.nodes[src.count - 1].id : null;
   commit();
   $('#diagram .el.selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 function nudge(direction) {
-  const src = selectedId && find(selectedId);
-  if (!src || src.index + direction < 0 || src.index + direction >= src.list.length) return;
-  moveBlock(src, src.list, src.index + (direction > 0 ? 2 : -1));
+  const src = selection();
+  if (!src) return;
+  const to = direction > 0 ? src.index + src.count + 1 : src.index - 1;
+  if (to < 0 || to > src.list.length) return;
+  moveBlock(src, src.list, to);
 }
 $('#moveUp').onclick = () => nudge(-1);
 $('#moveDown').onclick = () => nudge(1);
@@ -816,7 +995,7 @@ function closeMovePicker() {
 $('#movePick').onclick = () => {
   const button = $('#movePick');
   if (button.getAttribute('aria-pressed') === 'true') { closeMovePicker(); return; }
-  const src = selectedId && find(selectedId);
+  const src = selection();
   if (!src) return;
   button.setAttribute('aria-pressed', 'true');
   button.textContent = tr('common.cancel');
@@ -867,7 +1046,10 @@ $('#diagram').addEventListener('dragstart', (e) => {
   dragData = { id: el.dataset.id };
   e.dataTransfer.setData('text/plain', el.dataset.id);
   e.dataTransfer.effectAllowed = 'move';
-  setTimeout(() => { if (dragData?.id === el.dataset.id) el.classList.add('dragged'); });
+  const ids = blockOf(el.dataset.id).nodes.map((n) => n.id);
+  setTimeout(() => {
+    if (dragData?.id === el.dataset.id) ids.forEach((id) => document.querySelector(`#diagram .el[data-id="${id}"]`)?.classList.add('dragged'));
+  });
   document.body.classList.add('dragging');
 });
 
@@ -879,50 +1061,95 @@ function clearIndicator() {
   indicator = null;
 }
 
+/** The rendered sequence of a list (a branch, a loop body, the diagram itself). */
+function seqOf(list) {
+  return [...document.querySelectorAll('#diagram .seq')].find((q) => targetOf.get(q)?.list === list);
+}
+
+/** Column (branch / thread) of a row of columns under the pointer. */
+function columnAt(row, x) {
+  const seqs = [...row.querySelectorAll(':scope > .seq')];
+  return seqs.find((q) => x < q.getBoundingClientRect().right) || seqs[seqs.length - 1];
+}
+
+/** Where a drop on a part of a structured element (head, bar, foot) lands, like in the original:
+ *  the upper half of a part means before the element, the lower half of a head means inside at
+ *  the top of the (pointed at) branch; the upper half of a foot means at the end of the last branch. */
+function dropOnPart(el, part, x, y) {
+  const t = targetOf.get(el);
+  const r = part.getBoundingClientRect();
+  const upper = y < r.top + r.height / 2;
+  const node = find(el.dataset.id)?.node;
+  const before = { list: t.list, index: t.index };
+  const after = { list: t.list, index: t.index + 1 };
+  if (!node || el.classList.contains('collapsed') || !childLists(node).length) return upper ? before : after;
+  const lists = childLists(node);
+  const row = part.nextElementSibling?.classList.contains('cols') ? part.nextElementSibling
+    : part.previousElementSibling?.classList.contains('cols') ? part.previousElementSibling : null;
+  const pick = (fallback) => (row ? targetOf.get(columnAt(row, x)).list : fallback);
+  if (part.matches('.head, .par.top')) {
+    if (upper) return before;
+    return { list: pick(lists[0]), index: 0 };
+  }
+  if (part.matches('.foot, .par.bottom')) {
+    if (!upper) return after;
+    const list = pick(lists[lists.length - 1]);
+    return { list, index: list.length };
+  }
+  if (part.matches('.mid')) { // try: "catch" / "finally" bar → top of the part below it
+    const list = targetOf.get(part.nextElementSibling).list;
+    return { list, index: 0 };
+  }
+  return upper ? before : after;
+}
+
 /** Work out where the dragged item would land for the element under the pointer.
  *  Shows the insertion marker and returns true when dropping there is allowed. */
-function updateDrop(under, clientY) {
+function updateDrop(under, clientX, clientY) {
   if (!dragData) return false;
   const empty = under.closest('.seq.empty');
   // Unoccupied space at the bottom of any sequence appends inside that branch.
   const end = !empty && under.matches('.seq') ? under : null;
-  const el = !end && under.closest('.el');
+  const el = !end && !empty && under.closest('.el');
   let target = null;
-  let mark = null;
-  let after = false;
-  if (empty) {
-    target = targetOf.get(empty);
-    mark = empty;
-  } else if (end) {
-    target = targetOf.get(end);
-    mark = end;
-  } else if (el) {
-    const t = targetOf.get(el);
-    const r = el.getBoundingClientRect();
-    after = clientY > r.top + r.height / 2;
-    target = { list: t.list, index: t.index + (after ? 1 : 0) };
-    mark = el;
+  if (empty || end) target = { ...targetOf.get(empty || end) };
+  else if (el) {
+    const part = under.closest('.el > .label, .el > .head, .el > .foot, .el > .par');
+    if (part && part.parentElement === el && childLists(find(el.dataset.id)?.node || {}).length) {
+      target = dropOnPart(el, part, clientX, clientY);
+    } else {
+      const t = targetOf.get(el);
+      const r = el.getBoundingClientRect();
+      target = { list: t.list, index: t.index + (clientY > r.top + r.height / 2 ? 1 : 0) };
+    }
   }
   if (!target) { clearIndicator(); dropTarget = null; return false; }
 
   // a node can't be dropped into itself
   if (dragData.id) {
-    const src = find(dragData.id);
+    const src = blockOf(dragData.id);
     if (!canMove(src, target.list, target.index)) {
       clearIndicator(); dropTarget = null; return false;
     }
   }
   dropTarget = target;
+  // marker: the empty branch lights up, otherwise a bar above / below the neighbouring element
+  const seq = seqOf(target.list);
+  const items = seq ? [...seq.children].filter((c) => c.classList.contains('el')) : [];
+  let mark = seq;
+  let shadow = '';
+  if (items.length && target.index < items.length) { mark = items[target.index]; shadow = 'inset 0 4px 0 var(--accent)'; }
+  else if (items.length) { mark = items[items.length - 1]; shadow = 'inset 0 -4px 0 var(--accent)'; }
   if (indicator !== mark) clearIndicator();
   indicator = mark;
-  if (empty) mark.classList.add('empty-over');
-  else if (end) mark.classList.add('end-over');
-  else mark.style.boxShadow = after ? 'inset 0 -4px 0 var(--accent)' : 'inset 0 4px 0 var(--accent)';
+  if (!mark) return true;
+  if (!items.length) mark.classList.add('empty-over');
+  else mark.style.boxShadow = shadow;
   return true;
 }
 
 $('#diagram').addEventListener('dragover', (e) => {
-  if (updateDrop(e.target, e.clientY)) e.preventDefault();
+  if (updateDrop(e.target, e.clientX, e.clientY)) e.preventDefault();
 });
 
 $('#diagram').addEventListener('dragleave', e => {
@@ -933,7 +1160,7 @@ $('#diagram').addEventListener('dragleave', e => {
 
 $('#diagram').addEventListener('drop', (e) => {
   e.preventDefault();
-  updateDrop(e.target, e.clientY);
+  updateDrop(e.target, e.clientX, e.clientY);
   performDrop();
 });
 
@@ -942,10 +1169,11 @@ function performDrop() {
   const { list, index } = dropTarget;
   const data = dragData;
   endDrag();
-  if (data.id) { moveBlock(find(data.id), list, index); return; }
+  if (data.id) { moveBlock(blockOf(data.id), list, index); return; }
   snapshot();
   const node = createNode(data.type);
   list.splice(index, 0, node);
+  extentId = null;
   selectedId = node.id;
   commit();
 }
@@ -986,7 +1214,8 @@ function beginTouchDrag() {
   document.body.classList.add('dragging');
   const r = touch.source.getBoundingClientRect();
   const ghost = document.createElement('div');
-  ghost.textContent = touch.data.id ? find(touch.data.id).node.text : touch.source.textContent;
+  const block = touch.data.id && blockOf(touch.data.id);
+  ghost.textContent = block ? block.nodes.map((n) => n.text.split('\n')[0]).join(' · ') : touch.source.textContent;
   ghost.classList.remove('selected');
   ghost.classList.add('touch-ghost');
   ghost.style.width = `${Math.min(r.width, 320)}px`;
@@ -1004,7 +1233,7 @@ function moveTouchDrag() {
   ghost.style.left = `${x - 24}px`;
   ghost.style.top = `${y - ghost.offsetHeight - 18}px`;
   const under = document.elementFromPoint(x, y);
-  if (under && $('#diagram').contains(under)) updateDrop(under, y);
+  if (under && $('#diagram').contains(under)) updateDrop(under, x, y);
   else { clearIndicator(); dropTarget = null; }
 }
 
@@ -1166,6 +1395,11 @@ $('#fileInput').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!file) return;
   try {
+    if (/\.nsd$/i.test(file.name) || /^\s*<\?xml|^\s*<root\b/.test((await file.text()).slice(0, 200))) {
+      $('#startDialog').close();
+      importNsd(await file.text());
+      return;
+    }
     const data = JSON.parse(await file.text());
     const p = data.project || data;
     if (!Array.isArray(p.diagrams)) throw new Error('format');
@@ -1204,7 +1438,7 @@ function showElementInfo(type) {
 
 function showHelp() {
   const div = document.createElement('div');
-  const keys = ['drag', 'select', 'move', 'keys', 'copy', 'tabs', 'save'];
+  const keys = ['drag', 'select', 'move', 'nav', 'keys', 'copy', 'run', 'tabs', 'save', 'nsd'];
   if (IS_TOUCH) keys.splice(3, 0, 'touch');
   const items = keys.map((k) => `<li>${tr(`help.${k}`)}</li>`).join('');
   div.innerHTML = `
@@ -1271,6 +1505,11 @@ const actions = {
   paste: pasteClipboard,
   duplicate: duplicateSelected,
   info: showHelp,
+  run: () => startRun(),
+  analyse: () => toggleAnalyser(),
+  edit: editSelected,
+  expandAll,
+  nsd: () => saveNsd(),
 };
 
 document.querySelectorAll('.menu').forEach((menu) => {
@@ -1289,7 +1528,7 @@ document.querySelectorAll('.menu').forEach((menu) => {
 });
 document.addEventListener('click', () => document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open')));
 // Commands that don't change the diagram can be used during a run; anything else ends it first
-const RUN_SAFE_ACTIONS = new Set(['save', 'code', 'image', 'info', 'copy']);
+const RUN_SAFE_ACTIONS = new Set(['save', 'code', 'image', 'info', 'copy', 'analyse', 'nsd', 'run']);
 document.querySelectorAll('[data-action]').forEach((b) => {
   b.onclick = () => {
     if (runner && !runner.done && !RUN_SAFE_ACTIONS.has(b.dataset.action)) stopRun();
@@ -1305,6 +1544,7 @@ $('#addTab').onclick = async () => {
   snapshot();
   project.diagrams.push(name === suggested ? { name, auto: true, n, body: [] } : { name, auto: false, body: [] });
   project.active = project.diagrams.length - 1;
+  extentId = null;
   selectedId = null;
   commit();
 };
@@ -1349,8 +1589,16 @@ document.addEventListener('keydown', (e) => {
   }
   // finished or failed run: ← goes back to look at earlier steps (no other key is taken over)
   if (runner && e.key === 'ArrowLeft' && !mod && canStepBack()) { e.preventDefault(); stepBack(); return; }
-  // Runner temporarily disabled.
-  // if (mod && e.key === 'Enter') { e.preventDefault(); startRun(); return; }
+  if (mod && e.key === 'Enter') { e.preventDefault(); startRun(); return; }
+  if (e.key === 'F3') { e.preventDefault(); toggleAnalyser(); return; }
+  // a focused button, link or divider keeps its own keys
+  const onControl = document.activeElement?.closest?.('button, a, [role=separator], [tabindex]');
+  if (!onControl && !mod && !e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    navigate(e.key, e.shiftKey);
+    return;
+  }
+  if (!onControl && e.key === 'Enter' && selectedId) { e.preventDefault(); editSelected(); return; }
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (mod && e.key.toLowerCase() === 'c' && !hasTextSelection()) { if (copySelected()) e.preventDefault(); }
