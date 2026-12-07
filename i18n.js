@@ -56,7 +56,6 @@ const I18N = {
     'help.keys': '<kbd>Entf</kbd> löscht das ausgewählte Element, <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> für Rückgängig / Wiederholen.',
     'help.tabs': 'Mit <b>+</b> in der Tableiste weitere Struktogramme (Funktionen) anlegen.',
     'help.save': 'Das Projekt wird automatisch im Browser gespeichert. Über <i>Datei → Download</i> kann es als Datei gesichert werden.',
-    'help.old': 'Alte Version öffnen',
     'el.while.name': 'While-Schleife', 'el.while.text': 'Bedingung',
     'el.while.info': 'Eine While-Schleife wird so lange ausgeführt, wie die Bedingung zutrifft. Die Bedingung wird vor jedem Durchlauf geprüft.',
     'el.dowhile.name': 'DoWhile-Schleife', 'el.dowhile.text': 'Bedingung',
@@ -172,7 +171,6 @@ const I18N = {
     'help.keys': '<kbd>Del</kbd> deletes the selected element, <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> undo / redo.',
     'help.tabs': 'Use <b>+</b> in the tab bar to add more diagrams (functions).',
     'help.save': 'Your project is saved automatically in the browser. Use <i>File → Download</i> to keep a copy as a file.',
-    'help.old': 'Open the old version',
     'el.while.name': 'While loop', 'el.while.text': 'Condition',
     'el.while.info': 'A while loop runs as long as its condition is true. The condition is checked before each pass.',
     'el.dowhile.name': 'Do-while loop', 'el.dowhile.text': 'Condition',
@@ -288,7 +286,6 @@ const I18N = {
     'help.keys': "<kbd>Suppr</kbd> supprime l'élément sélectionné, <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> pour annuler / rétablir.",
     'help.tabs': "Utilisez <b>+</b> dans la barre d'onglets pour ajouter d'autres structogrammes (fonctions).",
     'help.save': 'Le projet est enregistré automatiquement dans le navigateur. Utilisez <i>Fichier → Télécharger</i> pour en garder une copie.',
-    'help.old': "Ouvrir l'ancienne version",
     'el.while.name': 'Boucle While', 'el.while.text': 'Condition',
     'el.while.info': "Une boucle While s'exécute tant que la condition est vraie. La condition est vérifiée avant chaque passage.",
     'el.dowhile.name': 'Boucle Do-While', 'el.dowhile.text': 'Condition',
@@ -404,7 +401,6 @@ const I18N = {
     'help.keys': "<kbd>Canc</kbd> elimina l'elemento selezionato, <kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> per annullare / ripristinare.",
     'help.tabs': 'Usa <b>+</b> nella barra delle schede per aggiungere altri strutturogrammi (funzioni).',
     'help.save': 'Il progetto viene salvato automaticamente nel browser. Usa <i>File → Scarica</i> per conservarne una copia.',
-    'help.old': 'Apri la vecchia versione',
     'el.while.name': 'Ciclo while', 'el.while.text': 'Condizione',
     'el.while.info': 'Un ciclo while viene eseguito finché la condizione è vera. La condizione viene verificata prima di ogni passaggio.',
     'el.dowhile.name': 'Ciclo do-while', 'el.dowhile.text': 'Condizione',
@@ -475,6 +471,14 @@ const I18N = {
 
 /* Keys for the elements, options, Analyser and .nsd files */
 Object.assign(I18N.de, {
+  'action.help': 'Hilfe & Tastenkürzel', 'action.about': 'Über Structorizer', 'action.imprint': 'Impressum', 'help.title': 'Hilfe',
+  'about.tagline': 'Struktogramme. Einfach. Im Browser.',
+  'about.lead': 'Zeichne Nassi-Shneiderman-Diagramme per Drag &amp; Drop, bearbeite sie wie im klassischen Structorizer und sieh zu, wie dein Algorithmus Schritt für Schritt läuft.',
+  'about.p1': '<b>Zeichnen</b> – alle Elemente von der Anweisung bis Try-Catch, mit Farben, Kommentaren und Haltepunkten',
+  'about.p2': '<b>Ausführen</b> – Schritt für Schritt mit Variablen und Ausgabe, der Analyser zeigt Fehler schon beim Schreiben',
+  'about.p3': '<b>Exportieren</b> – als Java- oder Python-Programm, als Bild oder als .nsd-Datei für den Original-Structorizer',
+  'about.p4': '<b>Überall</b> – ohne Installation, auch offline und auf dem iPad',
+  'about.local': 'Deine Projekte bleiben in deinem Browser. Nichts wird hochgeladen.',
   'for.var': 'Zählvariable', 'for.from': 'Startwert', 'for.to': 'Endwert', 'for.step': 'Schrittweite',
   'case.labels': 'Fallwerte (einer pro Zeile)', 'case.defaultLabel': 'Beschriftung des Standardfalls',
   'thread.count': 'Anzahl Zweige', 'opt.disabledLong': 'Deaktiviert (nicht ausführen, nicht exportieren)',
@@ -510,6 +514,14 @@ Object.assign(I18N.de, {
   'help.move': 'Ziehe einen Block an die gewünschte Stelle: obere Hälfte eines Elements = davor, untere Hälfte = danach. Auf die untere Hälfte eines Schleifen- oder If-Kopfs abgelegt, kommt er hinein (beim If in den Zweig unter dem Mauszeiger). Mit <kbd>Shift</kbd>+Klick wählst du mehrere benachbarte Elemente aus und verschiebst, kopierst oder löschst sie zusammen. Alt+↑ / Alt+↓ ändern die Reihenfolge.',
 });
 Object.assign(I18N.en, {
+  'action.help': 'Help & shortcuts', 'action.about': 'About Structorizer', 'action.imprint': 'Legal notice', 'help.title': 'Help',
+  'about.tagline': 'Structograms. Simple. In your browser.',
+  'about.lead': 'Draw Nassi-Shneiderman diagrams by drag &amp; drop, edit them like in the classic Structorizer and watch your algorithm run step by step.',
+  'about.p1': '<b>Draw</b> – every element from statement to try-catch, with colours, comments and breakpoints',
+  'about.p2': '<b>Run</b> – step by step with variables and output; the Analyser points out mistakes while you write',
+  'about.p3': '<b>Export</b> – as a Java or Python program, as an image or as an .nsd file for the original Structorizer',
+  'about.p4': '<b>Anywhere</b> – nothing to install, works offline and on the iPad',
+  'about.local': 'Your projects stay in your browser. Nothing is uploaded.',
   'for.var': 'Counter variable', 'for.from': 'Start value', 'for.to': 'End value', 'for.step': 'Increment',
   'case.labels': 'Case values (one per line)', 'case.defaultLabel': 'Label of the default branch',
   'thread.count': 'Number of threads', 'opt.disabledLong': 'Disabled (not run, not exported)',
@@ -545,6 +557,7 @@ Object.assign(I18N.en, {
   'help.move': 'Drag a block where you want it: the upper half of an element means before it, the lower half after it. Dropped on the lower half of a loop or If head it goes inside (for an If into the branch under the pointer). <kbd>Shift</kbd>+click selects several neighbouring elements to move, copy or delete them together. Alt+↑ / Alt+↓ reorder.',
 });
 Object.assign(I18N.fr, {
+  'action.help': 'Aide et raccourcis', 'action.about': 'À propos de Structorizer', 'action.imprint': 'Mentions légales', 'help.title': 'Aide',
   'for.var': 'Variable de comptage', 'for.from': 'Valeur de départ', 'for.to': 'Valeur finale', 'for.step': 'Pas',
   'case.labels': 'Valeurs (une par ligne)', 'case.defaultLabel': 'Libellé du cas par défaut',
   'thread.count': 'Nombre de branches', 'opt.disabledLong': 'Désactivé (ni exécuté, ni exporté)',
@@ -574,6 +587,7 @@ Object.assign(I18N.fr, {
   'run.breakpoint': "Point d'arrêt atteint.",
 });
 Object.assign(I18N.it, {
+  'action.help': 'Guida e scorciatoie', 'action.about': 'Informazioni su Structorizer', 'action.imprint': 'Note legali', 'help.title': 'Guida',
   'for.var': 'Variabile contatore', 'for.from': 'Valore iniziale', 'for.to': 'Valore finale', 'for.step': 'Passo',
   'case.labels': 'Valori (uno per riga)', 'case.defaultLabel': 'Etichetta del caso predefinito',
   'thread.count': 'Numero di rami', 'opt.disabledLong': 'Disattivato (non eseguito, non esportato)',

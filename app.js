@@ -179,7 +179,12 @@ function setLanguage(code) {
 function applyLanguage() {
   translatePage();
   updateSidebarToggle();
-  $('#langSelect').value = lang;
+  $('#langCurrent').textContent = LANGS[lang];
+  document.querySelectorAll('#langItems button').forEach((b) => {
+    const active = b.dataset.lang === lang;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-checked', String(active));
+  });
   document.querySelectorAll('#langPicker button').forEach((b) => {
     const active = b.dataset.lang === lang;
     b.classList.toggle('active', active);
@@ -1552,10 +1557,27 @@ function showHelp() {
   const items = keys.map((k) => `<li>${tr(`help.${k}`)}</li>`).join('');
   div.innerHTML = `
     <p>${tr('help.intro')}</p>
-    <ul>${items}</ul>
-    <p><a href="./" target="_blank" rel="noopener">Structorizer</a> · <a href="https://github.com/Labtoso/Structorizer" target="_blank" rel="noopener">GitHub</a></p>
-    <p><a href="./legacy/struct.html" target="_blank" rel="noopener">${tr('help.old')}</a></p>`;
+    <ul>${items}</ul>`;
   openInfo(tr('help.title'), div);
+}
+
+/** About: what the app is, what it can do, and the legal notice. */
+function showAbout() {
+  const div = document.createElement('div');
+  div.className = 'about';
+  const points = ['about.p1', 'about.p2', 'about.p3', 'about.p4'].map((k) => `<li>${tr(k)}</li>`).join('');
+  div.innerHTML = `
+    <div class="about-head">
+      <span class="logo about-logo" aria-hidden="true"></span>
+      <div><h2>Structorizer</h2><p>${tr('about.tagline')}</p></div>
+    </div>
+    <p class="about-lead">${tr('about.lead')}</p>
+    <ul class="about-points">${points}</ul>
+    <footer class="about-foot">
+      <span>${tr('about.local')}</span>
+      <a href="https://labtoso.de/impressum" target="_blank" rel="noopener">${tr('action.imprint')} ↗</a>
+    </footer>`;
+  openInfo(tr('action.about'), div);
 }
 
 /* start dialog */
@@ -1594,9 +1616,15 @@ Object.entries(LANGS).forEach(([code, name]) => {
   b.dataset.lang = code;
   b.onclick = () => setLanguage(code);
   $('#langPicker').append(b);
-  $('#langSelect').add(new Option(name, code));
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.setAttribute('role', 'menuitemradio');
+  item.dataset.lang = code;
+  item.innerHTML = '<span></span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 6.5 5 9l4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  item.firstChild.textContent = name;
+  item.onclick = () => setLanguage(code);
+  $('#langItems').append(item);
 });
-$('#langSelect').onchange = (e) => setLanguage(e.target.value);
 
 /* ---------------- menus, tabs & shortcuts ---------------- */
 
@@ -1614,6 +1642,7 @@ const actions = {
   paste: pasteClipboard,
   duplicate: duplicateSelected,
   info: showHelp,
+  about: () => showAbout(),
   run: () => startRun(),
   analyse: () => toggleAnalyser(),
   edit: editSelected,
@@ -1637,7 +1666,7 @@ document.querySelectorAll('.menu').forEach((menu) => {
 });
 document.addEventListener('click', () => document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open')));
 // Commands that don't change the diagram can be used during a run; anything else ends it first
-const RUN_SAFE_ACTIONS = new Set(['save', 'code', 'image', 'info', 'copy', 'analyse', 'nsd', 'run']);
+const RUN_SAFE_ACTIONS = new Set(['save', 'code', 'image', 'info', 'about', 'copy', 'analyse', 'nsd', 'run']);
 document.querySelectorAll('[data-action]').forEach((b) => {
   b.onclick = () => {
     if (runner && !runner.done && !RUN_SAFE_ACTIONS.has(b.dataset.action)) stopRun();
@@ -1700,6 +1729,7 @@ document.addEventListener('keydown', (e) => {
   if (runner && e.key === 'ArrowLeft' && !mod && canStepBack()) { e.preventDefault(); stepBack(); return; }
   if (mod && e.key === 'Enter') { e.preventDefault(); startRun(); return; }
   if (e.key === 'F3') { e.preventDefault(); toggleAnalyser(); return; }
+  if (e.key === 'F1') { e.preventDefault(); showHelp(); return; }
   // insert keys of the original: F5 instruction, F6 If, F7 For, F8 While, F9 Repeat, F10 Case,
   // F11 call, F12 jump; Ctrl+F5 try, Ctrl+F6 parallel, Ctrl+F7 endless loop; Shift: before
   const insertKey = (mod ? { F5: 'try', F6: 'parallel', F7: 'forever' } : { F5: 'instruction', F6: 'if', F7: 'for', F8: 'while', F9: 'dowhile', F10: 'switch', F11: 'call', F12: 'jump' })[e.key];

@@ -1,7 +1,6 @@
 # Structorizer
 
-Create structograms (Nassi-Shneiderman diagrams) in the browser. New version (v2). The
-[old version](https://janishuser.github.io/Structorizer/legacy/struct.html) is still available under `legacy/`.
+Create structograms (Nassi-Shneiderman diagrams) in the browser.
 
 Plain HTML/CSS/JavaScript with no build step: `index.html`, `style.css`, `i18n.js`, `app.js`.
 

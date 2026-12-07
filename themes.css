@@ -47,7 +47,7 @@
 .brand { letter-spacing: -.045em; font-size: 18px; }
 .appearance-open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 6px 10px; font-weight: 600; }
 .menubar .appearance-open { margin-left: auto; }
-#langSelect { margin-left: 3px; }
+.lang-menu { margin-left: 3px; }
 .color-wheel { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(#857eda, #f0a789, #87d5c3, #857eda); box-shadow: inset 0 0 0 1px #0002; }
 .tabbar { background: var(--surface-2); }
 .palette h3 { letter-spacing: .09em; margin-bottom: 8px; }
@@ -88,7 +88,7 @@
   .menubar .appearance-open { padding: 6px; }
   .menubar .appearance-open > span:last-child { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .menu-title { padding-inline: 6px; }
-  #langSelect { min-width: 0; max-width: 80px; }
+  .lang-title { padding: 6px 8px; }
   .welcome-grid { grid-template-columns: 1fr; }
   .welcome-cover { flex-direction: row; align-items: center; padding: 14px 18px; }
   .cover-diagram { display: none; }
