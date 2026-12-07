@@ -14,7 +14,23 @@
    Also used by run.js: lines, isDefault, ident, parseFor, signature, splitTop.
    ========================================================= */
 
-const lines = (t) => (t || '').split('\n').filter((l) => l.trim());
+const lines = (t) => (t || '').split('\n').filter((l) => l.trim()).flatMap(keywordLine);
+
+/** Input / output written as in the original Structorizer: "INPUT x, y" (optionally with a
+ *  prompt: INPUT "Age?" a) and "OUTPUT a, b" become ordinary input() / print() lines. */
+function keywordLine(l) {
+  // declarations as written in the original: "var x: int <- 5", "const max <- 10", "type T = record{…}"
+  if (/^\s*type\s+[A-Za-z_]\w*\s*=/.test(l) || /^\s*(?:var|dim)\s+[A-Za-z_]\w*\s*(?::|as)\s*[\w\s[\].,]+$/i.test(l)) return [];
+  l = l.replace(/^(\s*)(?:const|var|dim)\s+([A-Za-z_]\w*)\s*(?:(?::|as)\s*[^=<←:]+?)?\s*(?=<-|:=|←|=)/i, '$1$2 ');
+  const inp = /^\s*(?:INPUT|EINGABE|ENTRÉE|INGRESSO)\s+(?:("(?:[^"\\]|\\.)*")\s*,?\s*)?([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*;?\s*$/i.exec(l);
+  if (inp) return inp[2].split(',').map((v) => v.trim()).map((v) => `${v} = input(${inp[1] || JSON.stringify(v)})`);
+  const out = /^\s*(?:OUTPUT|AUSGABE|SORTIE|USCITA)\s+(.+?)\s*;?\s*$/i.exec(l);
+  if (out && !/^\(.*\)$/.test(out[1])) return [`print(${out[1]})`];
+  return [l];
+}
+
+/** In conditions a single "=" compares (as in the original Structorizer). */
+const eqCompare = (t) => mapCode(t || '', (c) => c.replace(/(^|[^=!<>:+\-*/%&|^])=(?![=>])/g, '$1=='));
 const isDefault = (c) => c.auto || /^(sonst|default|else|otherwise|sinon|altrimenti|_)$/i.test(c.label.trim());
 const ident = (s) => s.replace(/\W+/g, '_').replace(/^(\d)/, '_$1') || 'f';
 
@@ -54,7 +70,7 @@ const isStrLit = (s) => /^\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*$/.test(s);
 
 /** Common clean-up: no trailing ";", Pascal-style assignment, math symbols. */
 const norm = (s) => mapCode((s || '').trim().replace(/;\s*$/, ''), (t) => t
-  .replace(/:=|←/g, '=').replace(/≠|<>/g, '!=').replace(/≤/g, '<=').replace(/≥/g, '>='));
+  .replace(/:=|←|<-/g, '=').replace(/^leave$/, 'break').replace(/≠|<>/g, '!=').replace(/≤/g, '<=').replace(/≥/g, '>='));
 
 /** Arguments of every call of `name(...)` in a text. */
 function findCalls(text, name) {
@@ -80,11 +96,12 @@ function findCalls(text, name) {
 /** Understand the text of a for loop.
  *  range: "i = 1 to 10" (also bis/à/a, optional "step 2") · c: "int i = 0; i < n; i++" · in: "x in list" */
 function parseFor(text) {
-  let t = (text || '').trim();
+  // "for …" / "foreach …" as written in the original Structorizer
+  let t = (text || '').trim().replace(/^(?:for\s*each|foreach|for)\b\s*/i, '');
   if (t.startsWith('(') && t.endsWith(')') && splitTop(t.slice(1, -1), ')').length === 1) t = t.slice(1, -1).trim(); // "(…)" around it
   const parts = t.split(';');
   if (parts.length === 3) return { kind: 'c', init: parts[0].trim(), cond: parts[1].trim(), update: parts[2].trim() };
-  const m = /^(?:(?:int|long|var|let)\s+)?([A-Za-z_]\w*)\s*(?:=|:=|←|\bvon\b|\bfrom\b|\bde\b|\bda\b)\s*(.+?)\s+(?:bis|to|à|a|until|fino a|jusqu'à)\s+(.+?)(?:\s+(?:step|schritt|schrittweite|pas|passo)\s+(.+))?$/i.exec(t);
+  const m = /^(?:(?:int|long|var|let)\s+)?([A-Za-z_]\w*)\s*(?:<-|=|:=|←|\bvon\b|\bfrom\b|\bde\b|\bda\b)\s*(.+?)\s+(?:bis|to|à|a|until|fino a|jusqu'à)\s+(.+?)(?:\s+(?:step|by|schritt|schrittweite|pas|passo)\s+(.+))?$/i.exec(t);
   if (m) return { kind: 'range', v: m[1], from: m[2].trim(), to: m[3].trim(), step: (m[4] || '1').trim() };
   const f = /^(?:(?:var|let|const|int|String|double)\s+)?([A-Za-z_]\w*)\s*(?:\bin\b|:)\s*(.+)$/.exec(t);
   if (f) return { kind: 'in', v: f[1], iter: f[2].trim() };
@@ -95,9 +112,14 @@ const isNegative = (step) => /^\s*-/.test(step);
 
 /** Name and parameters of a diagram used as a function, e.g. "max(a, b)" or "int max(int a, int b)". */
 function signature(d) {
-  const m = /^\s*(?:[A-Za-z_]\w*\s+)?([A-Za-z_]\w*)\s*\((.*)\)\s*$/.exec(d.name);
+  // also Pascal style as in the original: "max(a: int; b: int): int"
+  const m = /^\s*(?:[A-Za-z_]\w*\s+)?([A-Za-z_]\w*)\s*\((.*)\)\s*(?::\s*[^()]*)?$/.exec(d.name);
+  const param = (p) => (p.includes(':') ? p.split(':')[0].trim().split(/\s+/).pop() : p.trim().split(/\s+/).pop());
   return m
-    ? { name: m[1], params: m[2].split(',').map((p) => p.trim().split(/\s+/).pop()).filter(Boolean) }
+    ? { name: m[1], params: m[2].split(/[,;]/).map((p) => p.trim()).filter(Boolean).flatMap((p) => {
+      // "a, b: int" in Pascal: several names before one type
+      return p.includes(':') ? [param(p)] : [p.split(/\s+/).pop()];
+    }).filter(Boolean) }
     : { name: ident(d.name), params: [] };
 }
 
@@ -220,6 +242,7 @@ const OUT_RE = /^(System\.out\.println|System\.out\.printf|System\.out\.format|S
 function jx(e, ctx) {
   return mapCode(norm(e), (t) => {
     t = t.replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\s+/g, '!')
+      .replace(/\s+div\s+/g, ' / ').replace(/\s+mod\s+/g, ' % ').replace(/(^|[^.\w])length\s*\(/g, '$1len(')
       .replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null')
       .replace(/\b[A-Za-z_]\w*\.next(?:Int|Long)\(\)/g, 'toInt(input())')
       .replace(/\b[A-Za-z_]\w*\.next(?:Double|Float)\(\)/g, 'toDouble(input())')
@@ -243,6 +266,7 @@ function jx(e, ctx) {
 function px(e, ctx) {
   return mapCode(norm(e), (t) => {
     t = t.replace(/&&/g, ' and ').replace(/\|\|/g, ' or ').replace(/!(?!=)\s*/g, 'not ')
+      .replace(/\s+div\s+/g, ' // ').replace(/\s+mod\s+/g, ' % ').replace(/(^|[^.\w])length\s*\(/g, '$1len(')
       .replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False').replace(/\bnull\b/g, 'None')
       .replace(/\b[A-Za-z_]\w*\.next(?:Int|Long)\(\)/g, 'int(input())')
       .replace(/\b[A-Za-z_]\w*\.next(?:Double|Float)\(\)/g, 'float(input())')
@@ -325,7 +349,8 @@ function statement(line, lang, ctx) {
 /** A condition / value; placeholder texts become false / 0 so the program still runs. */
 function cond(n, lang, ctx, fallback = 'false') {
   if (n.auto) return lang === 'java' ? `${fallback} /* ${n.text} */` : (/false/i.test(fallback) ? 'False' : fallback);
-  return lang === 'java' ? jx(n.text, ctx) : px(n.text, ctx);
+  const text = eqCompare(n.type === 'while' ? n.text.replace(/^\s*while\b\s*/i, '') : n.text);
+  return lang === 'java' ? jx(text, ctx) : px(text, ctx);
 }
 
 /** Case label as a constant: numbers and quoted text stay, plain words get quotes. */
@@ -340,11 +365,26 @@ function caseLabel(l, lang) {
 
 /** Can execution continue after this element? (Java rejects unreachable code and missing returns.) */
 function completes(n) {
+  if (n.disabled) return true;
+  if (n.type === 'forever') return hasBreak(n.body);
   if (n.type === 'jump') return !/^(return|break|continue|exit|quit|halt)\b|^System\.exit/.test(norm(n.text));
   if (n.type === 'if') return n.no.length === 0 || listCompletes(n.yes) || listCompletes(n.no);
   if (n.type === 'switch') return !n.cases.some(isDefault) || n.cases.some((c) => listCompletes(c.body));
   return true;
 }
+/** Is there a break that leaves this loop (not one of an inner loop)? */
+function hasBreak(list) {
+  return list.some((n) => {
+    if (n.disabled) return false;
+    if (n.type === 'jump') return /^(break|leave)\b/.test(norm(n.text));
+    if (['while', 'dowhile', 'for', 'forever'].includes(n.type)) return false;
+    return childLists(n).some(hasBreak);
+  });
+}
+
+/** "until …" in a do-while: the loop goes on while the condition is false */
+const untilText = (n) => /^\s*(?:until|bis|jusqu'à|finché non)\b\s*([\s\S]*)$/i.exec(n.text || '')?.[1] ?? null;
+
 const listCompletes = (list) => !list.length || completes(list[list.length - 1]);
 
 function javaList(list, ind, ctx) {
@@ -362,6 +402,7 @@ function javaList(list, ind, ctx) {
 function javaNode(n, ind, ctx) {
   const p = '    '.repeat(ind);
   const block = (list) => javaList(list, ind + 1, ctx);
+  if (n.disabled) return `${p}// (disabled) ${n.text.split('\n')[0]}\n`;
   switch (n.type) {
     case 'instruction':
     case 'call':
@@ -377,7 +418,18 @@ function javaNode(n, ind, ctx) {
     }
     // Java rejects "while (false)" (unreachable body), Boolean.FALSE is not a constant
     case 'while': return `${p}while (${cond(n, 'java', ctx, 'Boolean.FALSE')}) {\n${block(n.body)}${p}}\n`;
-    case 'dowhile': return `${p}do {\n${block(n.body)}${p}} while (${cond(n, 'java', ctx)});\n`;
+    case 'dowhile': {
+      const u = untilText(n);
+      const c = u !== null ? `!(${cond({ ...n, text: u }, 'java', ctx)})` : cond(n, 'java', ctx);
+      return `${p}do {\n${block(n.body)}${p}} while (${c});\n`;
+    }
+    case 'forever': return `${p}while (true) {\n${block(n.body)}${p}}\n`;
+    case 'try': {
+      const v = ident((n.text || 'e').trim().split(/\s+/).pop() || 'e');
+      let out = `${p}try {\n${block(n.body)}${p}} catch (Exception ${v}) {\n${block(n.catch)}${p}}`;
+      out += n.fin.length ? ` finally {\n${block(n.fin)}${p}}\n` : '\n';
+      return out;
+    }
     case 'for': {
       const f = parseFor(n.text);
       if (f?.kind === 'range') {
@@ -477,6 +529,7 @@ function pyList(list, ind, ctx) {
 function pyNode(n, ind, ctx) {
   const p = '    '.repeat(ind);
   const block = (list) => pyList(list, ind + 1, ctx);
+  if (n.disabled) return `${p}pass  # (disabled) ${n.text.split('\n')[0]}\n`;
   switch (n.type) {
     case 'instruction':
     case 'call': {
@@ -493,8 +546,18 @@ function pyNode(n, ind, ctx) {
       return `${p}${statement(s, 'python', ctx) || 'pass'}\n`;
     }
     case 'while': return `${p}while ${cond(n, 'python', ctx)}:${n.auto ? `  # ${n.text}` : ''}\n${block(n.body)}`;
-    case 'dowhile':
-      return `${p}while True:\n${pyList(n.body, ind + 1, ctx)}${p}    if not (${cond(n, 'python', ctx)}):\n${p}        break\n`;
+    case 'dowhile': {
+      const u = untilText(n);
+      const test = u !== null ? cond({ ...n, text: u }, 'python', ctx) : `not (${cond(n, 'python', ctx)})`;
+      return `${p}while True:\n${pyList(n.body, ind + 1, ctx)}${p}    if ${test}:\n${p}        break\n`;
+    }
+    case 'forever': return `${p}while True:\n${block(n.body)}`;
+    case 'try': {
+      const v = ident((n.text || 'e').trim().split(/\s+/).pop() || 'e');
+      let out = `${p}try:\n${block(n.body)}${p}except Exception as ${v}:\n${block(n.catch)}`;
+      if (n.fin.length) out += `${p}finally:\n${block(n.fin)}`;
+      return out;
+    }
     case 'for': {
       const f = parseFor(n.text);
       if (f?.kind === 'range') {

@@ -42,11 +42,12 @@ function toJs(code) {
   return outsideStrings(code.trim().replace(/;\s*$/, ''), (t) => (fnCall ? t.replace(fnCall, '$1await $2(') : t)
     // declarations: "int a = 1" → "a = 1"
     .replace(new RegExp(`\\b(?:${TYPES})(?:\\s*\\[\\s*\\])?\\s+(?=[A-Za-z_]\\w*\\s*(?:=|;|,|$))`, 'g'), '')
-    .replace(/:=|←/g, '=')
+    .replace(/:=|←|<-/g, '=')
     .replace(/≠|<>/g, '!=').replace(/≤/g, '<=').replace(/≥/g, '>=')
     .replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\b/g, '!')
     .replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null')
     .replace(/\bmod\b/g, '%')
+    .replace(/([\w)\]]+)\s+div\s+([\w(]+)/g, 'Math.trunc($1 / $2)')
     // input waits for the user
     .replace(/\b(?:[A-Za-z_]\w*\.)*(?:nextLine|readLine|next)\s*\(/g, 'await inputText(')
     .replace(/\b(?:[A-Za-z_]\w*\.)*(?:nextInt|nextDouble|nextFloat|nextLong)\s*\(/g, 'await inputNumber(')
@@ -117,7 +118,10 @@ function makeScope(vars, R) {
     print: println, println, printf: out.printf, ausgabe: println, output: println, write: out.print, writeln: println,
     input, eingabe: input, lire: input, leggi: input,
     inputText: (p) => ask(p, 'text'), inputNumber: (p) => ask(p, 'number'),
-    len: (x) => x.length, str: (x) => show(x), int: (x) => Math.trunc(Number(x)), float: Number,
+    len: (x) => x.length, str: (x) => show(x),
+    // functions of the original Structorizer (1-based like Pascal)
+    length: (x) => x.length, copy: (s, i, n) => String(s).substr(i - 1, n), pos: (sub, s) => String(s).indexOf(sub) + 1,
+    uppercase: (s) => String(s).toUpperCase(), lowercase: (s) => String(s).toLowerCase(), sqr: (x) => x * x, trunc: Math.trunc, int: (x) => Math.trunc(Number(x)), float: Number,
     abs: Math.abs, round: Math.round, min: Math.min, max: Math.max, sqrt: Math.sqrt, pow: Math.pow, random,
     range: (a, b, s = 1) => {
       if (b === undefined) { b = a; a = 0; }
@@ -183,7 +187,7 @@ function execText(text, node) {
 
 /** Value of an expression (condition, switch value, …). */
 function evalText(text, node) {
-  return callCompiled(compile(`return (${toJs(text)});`, node), node);
+  return callCompiled(compile(`return (${toJs(eqCompare(text))});`, node), node);
 }
 
 /* ---------------- execution (async generators) ----------------
@@ -207,6 +211,7 @@ async function* loopBody(list) {
 }
 
 async function* execNode(n) {
+  if (n.disabled) return; // disabled elements are skipped, as in the original
   if (n.auto && PLACEHOLDER_TYPES.has(n.type)) {
     yield n;
     throw new RunError(tr('run.placeholder'), n);
@@ -227,16 +232,30 @@ async function* execNode(n) {
     case 'while':
       for (;;) {
         yield n;
-        if (!await evalText(n.text, n)) break;
+        if (!await evalText(stripKeyword(n.text, 'while'), n)) break;
         if ((yield* loopBody(n.body)) === 'break') break;
       }
       break;
-    case 'dowhile':
+    case 'dowhile': {
+      // "until …" (repeat-until, as in the original) ends when the condition is true
+      const u = untilCondition(n.text);
       for (;;) {
         if ((yield* loopBody(n.body)) === 'break') break;
         yield n;
-        if (!await evalText(n.text, n)) break;
+        const c = await evalText(u ?? stripKeyword(n.text, 'while'), n);
+        if (u !== null ? c : !c) break;
       }
+      break;
+    }
+    case 'forever':
+      for (;;) {
+        yield n;
+        if ((yield* loopBody(n.body)) === 'break') break;
+      }
+      break;
+    case 'try':
+      yield n;
+      yield* tryNode(n);
       break;
     case 'for':
       yield* forLoop(n);
@@ -255,6 +274,33 @@ async function* execNode(n) {
       yield n;
       yield* parallel(n);
       break;
+  }
+}
+
+/** Condition of a do-while written as "until …" / "bis …" (or null). */
+function untilCondition(text) {
+  const m = /^\s*(?:until|bis|jusqu'à|finché non)\b\s*([\s\S]*)$/i.exec(text || '');
+  return m ? m[1] : null;
+}
+
+/** A leading keyword such as "while" in "while (a > 0)" (texts from the original) is not part of the condition. */
+function stripKeyword(text, kw) {
+  return (text || '').replace(new RegExp(`^\\s*${kw}\\b\\s*`, 'i'), '');
+}
+
+/** try / catch / finally: a run error in the try part runs the catch part with the message in
+ *  the variable; jumps (break, return, …) are not errors and only pass through finally. */
+async function* tryNode(n) {
+  try {
+    yield* execList(n.body);
+  } catch (e) {
+    if (e instanceof Jump || e.fatal || !(e instanceof Error)) throw e;
+    const name = (n.text || '').trim().split(/\s+/).pop();
+    if (/^[A-Za-z_]\w*$/.test(name || '')) runner.scope[name] = e.message;
+    yield* execList(n.catch);
+  } finally {
+    // runs after the catch part, or on the way out of a jump
+    if (n.fin.length && runner) yield* execList(n.fin);
   }
 }
 
@@ -320,8 +366,9 @@ async function* parallel(n) {
 
 async function jump(n) {
   const t = n.text.trim().replace(/;$/, '');
-  const m = /^(break|continue|return|exit|quit|halt)\b\s*(.*)$/i.exec(t);
-  const kind = m ? m[1].toLowerCase() : /System\.exit/.test(t) ? 'exit' : 'return';
+  const m = /^(break|continue|return|exit|quit|halt|leave)\b\s*(.*)$/i.exec(t);
+  let kind = m ? m[1].toLowerCase() : /System\.exit/.test(t) ? 'exit' : 'return';
+  if (kind === 'leave') kind = 'break';
   if (kind === 'break' || kind === 'continue') throw new Jump(kind);
   if (kind === 'return') throw new Jump('return', m && m[2] ? await evalText(m[2], n) : undefined);
   throw new Jump('exit');
@@ -335,7 +382,7 @@ function functionIndex(name) {
 /** A new frame with the function's parameters set to the argument values. */
 function pushFrame(idx, values) {
   const R = runner;
-  if (R.depth > 200) throw new RunError(tr('run.tooDeep'));
+  if (R.depth > 200) throw Object.assign(new RunError(tr('run.tooDeep')), { fatal: true });
   const { params } = signature(project.diagrams[idx]);
   R.frames.push(Object.fromEntries(params.map((p, i) => [p, values[i]])));
   R.depth++;
@@ -375,7 +422,7 @@ async function callFunction(idx, values) {
   try {
     const g = execList(project.diagrams[idx].body);
     for (;;) {
-      if (++R.inner > MAX_STEPS) throw new RunError(tr('run.tooMany', { n: MAX_STEPS }));
+      if (++R.inner > MAX_STEPS) throw Object.assign(new RunError(tr('run.tooMany', { n: MAX_STEPS })), { fatal: true });
       if ((await g.next()).done) break;
     }
   } catch (e) {
@@ -515,7 +562,12 @@ async function step(quiet = false) {
     if (r.done) finishRun();
     else {
       R.current = r.value;
-      if (!quiet) showStep();
+      // a breakpoint stops playing just before its element runs
+      if (R.playing && r.value.breakpoint && !R.replaying) {
+        R.playing = false;
+        R.atBreakpoint = true;
+        showStep();
+      } else if (!quiet) showStep();
     }
   } catch (e) {
     if (runner === R) {
@@ -678,10 +730,12 @@ function renderRunState() {
     status.textContent = tr('run.done', { n: R.steps - 1 });
   } else {
     status.textContent = tr('run.stepN', { n: R.steps });
+    if (R.atBreakpoint) status.textContent = `${tr('run.breakpoint')} ${status.textContent}`;
   }
+  if (R) R.atBreakpoint = false;
 }
 
-// $('#runBtn').onclick = startRun;
+$('#runBtn').onclick = startRun;
 $('#runBack').onclick = stepBack;
 $('#runStep').onclick = () => { if (runner?.playing) pause(); else step(); };
 $('#runPlay').onclick = play;
