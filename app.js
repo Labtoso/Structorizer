@@ -813,11 +813,19 @@ function placeNode(...nodes) {
   extentId = nodes.length > 1 ? nodes[nodes.length - 1].id : null;
 }
 
-/** Insert a new element after the selected one (or at the end) – used without drag & drop. */
-function insertNode(type) {
+/** Insert a new element after (or with before = true: before) the selection, or at the end,
+ *  and open its editor, as the insert commands of the original do. */
+function insertNode(type, before = false) {
   snapshot();
-  placeNode(createNode(type));
+  const node = createNode(type);
+  const sel = selection();
+  if (before && sel) {
+    sel.list.splice(sel.index, 0, node);
+    selectedId = node.id;
+    extentId = null;
+  } else placeNode(node);
   commit();
+  editText(node.id, true);
 }
 
 /* ---------------- copy & paste ----------------
@@ -915,10 +923,7 @@ function navigate(key, extend) {
 }
 
 function editSelected() {
-  if (!selectedId) return;
-  if (IS_TOUCH) { editText(selectedId); return; }
-  $('#propText').focus();
-  $('#propText').select();
+  if (selectedId) editText(selectedId);
 }
 
 /** Open every collapsed element of the diagram. */
@@ -938,13 +943,21 @@ $('#diagram').addEventListener('dblclick', (e) => {
   editSelected();
 });
 
-/* ---------------- edit dialog (touch) ----------------
-   On iPad the small field in the sidebar is awkward (keyboard, zoom), so the text
-   is edited in a dialog near the top of the screen instead. */
+/* ---------------- element editor ----------------
+   As in the original Structorizer: double click or Enter opens a dialog with the text,
+   the comment and the options (For loops with separate fields, Case with its branch labels).
+   A new element opens the dialog right away; Cancel then removes it again. */
 
 const MULTILINE = new Set(['instruction', 'call']); // Enter adds a line; elsewhere Enter saves
+const FOR_WORDS = { de: ['bis', 'schritt'], en: ['to', 'step'], fr: ['à', 'pas'], it: ['a', 'passo'] };
 
-function editText(id) {
+function forText(v, from, to, step) {
+  const [toWord, stepWord] = FOR_WORDS[lang] || FOR_WORDS[String(lang).slice(0, 2)] || FOR_WORDS.en;
+  const st = step.trim();
+  return `${v.trim()} = ${from.trim()} ${toWord} ${to.trim()}${st && st !== '1' ? ` ${stepWord} ${st}` : ''}`;
+}
+
+function editText(id, isNew = false) {
   const hit = id && find(id);
   if (!hit) return;
   const node = hit.node;
@@ -952,20 +965,80 @@ function editText(id) {
   const ta = $('#editText');
   $('#editTitle').textContent = tr(`el.${node.type}.name`);
   $('#editLabel').textContent = tr(`field.${node.type}`);
-  ta.value = node.text;
+  // a new element starts empty (its default text is shown as a hint), like in the original
+  const blank = node.auto && node.type !== 'for';
+  ta.value = blank ? '' : node.text;
+  ta.placeholder = blank ? node.text : '';
   ta.rows = MULTILINE.has(node.type) ? 4 : 2;
   ta.dataset.multiline = MULTILINE.has(node.type);
+
+  // For: counter, start, end, step kept in step with the text
+  const isFor = node.type === 'for';
+  $('#editFor').hidden = !isFor;
+  const fields = ['#forVar', '#forFrom', '#forTo', '#forStep'].map((q) => $(q));
+  const fillFor = () => {
+    const f = parseFor(ta.value);
+    const range = f?.kind === 'range';
+    fields.forEach((x) => { x.disabled = !range && ta.value.trim() !== ''; });
+    if (range) [f.v, f.from, f.to, f.step].forEach((v, i) => { fields[i].value = v; });
+  };
+  if (isFor) fillFor();
+  ta.oninput = isFor ? fillFor : null;
+  fields.forEach((x) => { x.oninput = () => { ta.value = forText(...fields.map((f) => f.value)); }; });
+
+  // Case: one label per line, the default branch separately
+  const isCase = node.type === 'switch';
+  $('#editCase').hidden = !isCase;
+  if (isCase) {
+    $('#caseLabels').value = node.cases.slice(0, -1).map((c) => c.label).join('\n');
+    $('#caseDefault').value = node.cases[node.cases.length - 1].label;
+  }
+  const isPar = node.type === 'parallel';
+  $('#editThreads').hidden = !isPar;
+  if (isPar) $('#threadCount').value = node.threads.length;
+
+  $('#editComment').value = node.comment || '';
+  $('#editDisabled').checked = !!node.disabled;
+  $('#editBreakpoint').checked = !!node.breakpoint;
+
   dlg.returnValue = '';
   dlg.showModal();
   ta.focus();
   ta.select();
   dlg.addEventListener('close', () => {
-    if (dlg.returnValue !== 'ok') return;
+    if (dlg.returnValue !== 'ok') {
+      if (isNew) { // cancelled: the new element is not inserted
+        project = JSON.parse(past.pop());
+        localizeProject(project);
+        selectedId = null;
+        extentId = null;
+        commit();
+      }
+      return;
+    }
+    if (!isNew) snapshot();
     const text = ta.value.replace(/\s+$/, '');
-    if (text === node.text) return;
-    snapshot();
-    node.text = text;
-    node.auto = false;
+    if (text || !node.auto) {
+      if (text !== node.text) { node.text = text; node.auto = false; }
+    }
+    const comment = $('#editComment').value.trim();
+    if (comment) node.comment = comment; else delete node.comment;
+    if ($('#editDisabled').checked) node.disabled = true; else delete node.disabled;
+    if ($('#editBreakpoint').checked) node.breakpoint = true; else delete node.breakpoint;
+    if (isCase) {
+      const labels = $('#caseLabels').value.split('\n').map((l) => l.trim()).filter(Boolean);
+      const def = node.cases[node.cases.length - 1];
+      const old = node.cases.slice(0, -1);
+      node.cases = [...labels.map((label, i) => (old[i] ? { ...old[i], label, auto: false } : { label, body: [] })), def];
+      while (node.cases.length < 2) node.cases.unshift({ label: '1', body: [] });
+      const dl = $('#caseDefault').value.trim();
+      if (dl && dl !== def.label) { def.label = dl; def.auto = false; }
+    }
+    if (isPar) {
+      const n = Math.max(2, Math.min(12, Math.round(Number($('#threadCount').value)) || 2));
+      while (node.threads.length < n) node.threads.push([]);
+      if (node.threads.length > n) node.threads.length = n;
+    }
     commit();
   }, { once: true });
 }
@@ -973,6 +1046,7 @@ function editText(id) {
 $('#editText').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.target.dataset.multiline !== 'true') && !e.shiftKey) {
     e.preventDefault();
+    e.stopPropagation(); // the diagram's own Enter (edit) must not see it
     $('#editDialog').close('ok');
   }
 });
@@ -1068,7 +1142,9 @@ document.querySelectorAll('.tool').forEach((tool) => {
     e.dataTransfer.effectAllowed = 'copy';
     document.body.classList.add('dragging');
   });
-  tool.addEventListener('click', () => showElementInfo(tool.dataset.type));
+  // click: insert after the selected element (Shift: before) and edit it, as in the original
+  tool.addEventListener('click', (e) => insertNode(tool.dataset.type, e.shiftKey));
+  tool.addEventListener('contextmenu', (e) => { e.preventDefault(); showElementInfo(tool.dataset.type); });
 });
 
 $('#diagram').addEventListener('dragstart', (e) => {
@@ -1208,6 +1284,7 @@ function performDrop() {
   extentId = null;
   selectedId = node.id;
   commit();
+  editText(node.id, true);
 }
 
 function endDrag() {
@@ -1470,7 +1547,7 @@ function showElementInfo(type) {
 
 function showHelp() {
   const div = document.createElement('div');
-  const keys = ['drag', 'select', 'move', 'nav', 'keys', 'copy', 'run', 'tabs', 'save', 'nsd'];
+  const keys = ['drag', 'insert', 'select', 'move', 'nav', 'keys', 'copy', 'run', 'tabs', 'save', 'nsd'];
   if (IS_TOUCH) keys.splice(3, 0, 'touch');
   const items = keys.map((k) => `<li>${tr(`help.${k}`)}</li>`).join('');
   div.innerHTML = `
@@ -1602,7 +1679,7 @@ document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (project) saveFile(); return; }
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fileInput').click(); return; }
-  if (typing || dialogOpen || !project) return;
+  if (typing || dialogOpen || !project || e.target.closest?.('dialog')) return;
   if (e.key === 'Escape' && $('#movePick').getAttribute('aria-pressed') === 'true') {
     closeMovePicker();
     $('#movePick').focus();
@@ -1623,6 +1700,10 @@ document.addEventListener('keydown', (e) => {
   if (runner && e.key === 'ArrowLeft' && !mod && canStepBack()) { e.preventDefault(); stepBack(); return; }
   if (mod && e.key === 'Enter') { e.preventDefault(); startRun(); return; }
   if (e.key === 'F3') { e.preventDefault(); toggleAnalyser(); return; }
+  // insert keys of the original: F5 instruction, F6 If, F7 For, F8 While, F9 Repeat, F10 Case,
+  // F11 call, F12 jump; Ctrl+F5 try, Ctrl+F6 parallel, Ctrl+F7 endless loop; Shift: before
+  const insertKey = (mod ? { F5: 'try', F6: 'parallel', F7: 'forever' } : { F5: 'instruction', F6: 'if', F7: 'for', F8: 'while', F9: 'dowhile', F10: 'switch', F11: 'call', F12: 'jump' })[e.key];
+  if (insertKey) { e.preventDefault(); insertNode(insertKey, e.shiftKey); return; }
   // a focused button, link or divider keeps its own keys
   const onControl = document.activeElement?.closest?.('button, a, [role=separator], [tabindex]');
   if (!onControl && !mod && !e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
