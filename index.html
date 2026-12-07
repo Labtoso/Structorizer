@@ -207,12 +207,30 @@
     <div id="infoBody"></div>
   </dialog>
 
-  <!-- Edit element text (touch devices: instead of the small sidebar field) -->
+  <!-- Edit an element (double click / Enter / new element), like the editor of the original Structorizer -->
   <dialog id="editDialog">
     <form method="dialog">
       <h4 id="editTitle"></h4>
       <label id="editLabel" for="editText"></label>
       <textarea id="editText" rows="3"></textarea>
+      <div id="editFor" class="edit-grid" hidden>
+        <label><span data-i18n="for.var">Zählvariable</span><input id="forVar"></label>
+        <label><span data-i18n="for.from">Startwert</span><input id="forFrom"></label>
+        <label><span data-i18n="for.to">Endwert</span><input id="forTo"></label>
+        <label><span data-i18n="for.step">Schrittweite</span><input id="forStep"></label>
+      </div>
+      <div id="editCase" hidden>
+        <label><span data-i18n="case.labels">Fallwerte (einer pro Zeile)</span><textarea id="caseLabels" rows="3"></textarea></label>
+        <label><span data-i18n="case.defaultLabel">Beschriftung des Standardfalls</span><input id="caseDefault"></label>
+      </div>
+      <div id="editThreads" hidden>
+        <label><span data-i18n="thread.count">Anzahl Zweige</span><input id="threadCount" type="number" min="2" max="12"></label>
+      </div>
+      <label><span data-i18n="opt.comment">Kommentar</span><textarea id="editComment" rows="2"></textarea></label>
+      <div class="opt-checks">
+        <label><input type="checkbox" id="editDisabled"> <span data-i18n="opt.disabledLong">Deaktiviert (nicht ausführen, nicht exportieren)</span></label>
+        <label><input type="checkbox" id="editBreakpoint"> <span data-i18n="opt.breakpoint">Haltepunkt</span></label>
+      </div>
       <div class="ask-actions">
         <button value="ok" class="primary">OK</button>
         <button value="cancel" formnovalidate data-i18n="common.cancel">Abbrechen</button>

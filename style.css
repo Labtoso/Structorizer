@@ -676,3 +676,16 @@ body.collapsed #sidebarGrip { display: none; }
 .seq > .el.parallel:last-child > .cols { flex: 1 1 auto; }
 /* a branch is never narrower than its content (texts are not wrapped, as in the original) */
 .el.if > .cols > .seq:not(.empty) { min-width: min-content; }
+
+/* element editor */
+#editDialog .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 10px 0; }
+#editDialog input:not([type=checkbox]) {
+  display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 15px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; outline: none;
+}
+#editDialog input:not([type=checkbox]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+#editDialog #editComment { font: 14px/1.45 "Inter", system-ui, sans-serif; }
+#editDialog .opt-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#editDialog .opt-checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
+#editDialog .opt-checks input { accent-color: var(--accent); }
+#editDialog [hidden] { display: none !important; }

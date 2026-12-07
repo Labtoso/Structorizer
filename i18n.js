@@ -475,6 +475,10 @@ const I18N = {
 
 /* Keys for the elements, options, Analyser and .nsd files */
 Object.assign(I18N.de, {
+  'for.var': 'Zählvariable', 'for.from': 'Startwert', 'for.to': 'Endwert', 'for.step': 'Schrittweite',
+  'case.labels': 'Fallwerte (einer pro Zeile)', 'case.defaultLabel': 'Beschriftung des Standardfalls',
+  'thread.count': 'Anzahl Zweige', 'opt.disabledLong': 'Deaktiviert (nicht ausführen, nicht exportieren)',
+  'help.insert': 'Klick auf ein Element links fügt es nach dem ausgewählten ein (<kbd>Shift</kbd>+Klick: davor) und öffnet den Editor, Rechtsklick zeigt eine Erklärung. Tasten wie im Original: <kbd>F5</kbd> Anweisung, <kbd>F6</kbd> If, <kbd>F7</kbd> For, <kbd>F8</kbd> While, <kbd>F9</kbd> Do-While, <kbd>F10</kbd> Mehrfachauswahl, <kbd>F11</kbd> Aufruf, <kbd>F12</kbd> Aussprung. Doppelklick oder <kbd>Enter</kbd> bearbeitet ein Element.',
   'el.forever.name': 'Endlosschleife', 'el.forever.text': '', 'field.forever': 'Beschriftung (optional)',
   'el.forever.info': 'Eine Endlosschleife hat keine Bedingung. Sie wird nur über einen Aussprung (break, return, exit) verlassen.',
   'el.try.name': 'Try-Catch', 'el.try.text': 'e', 'field.try': 'Variable für die Ausnahme',
@@ -506,6 +510,10 @@ Object.assign(I18N.de, {
   'help.move': 'Ziehe einen Block an die gewünschte Stelle: obere Hälfte eines Elements = davor, untere Hälfte = danach. Auf die untere Hälfte eines Schleifen- oder If-Kopfs abgelegt, kommt er hinein (beim If in den Zweig unter dem Mauszeiger). Mit <kbd>Shift</kbd>+Klick wählst du mehrere benachbarte Elemente aus und verschiebst, kopierst oder löschst sie zusammen. Alt+↑ / Alt+↓ ändern die Reihenfolge.',
 });
 Object.assign(I18N.en, {
+  'for.var': 'Counter variable', 'for.from': 'Start value', 'for.to': 'End value', 'for.step': 'Increment',
+  'case.labels': 'Case values (one per line)', 'case.defaultLabel': 'Label of the default branch',
+  'thread.count': 'Number of threads', 'opt.disabledLong': 'Disabled (not run, not exported)',
+  'help.insert': 'Clicking an element on the left inserts it after the selected one (<kbd>Shift</kbd>+click: before) and opens the editor; right-click shows an explanation. Keys as in the original: <kbd>F5</kbd> statement, <kbd>F6</kbd> If, <kbd>F7</kbd> For, <kbd>F8</kbd> While, <kbd>F9</kbd> do-while, <kbd>F10</kbd> multiple choice, <kbd>F11</kbd> call, <kbd>F12</kbd> jump. Double-click or <kbd>Enter</kbd> edits an element.',
   'el.forever.name': 'Endless loop', 'el.forever.text': '', 'field.forever': 'Label (optional)',
   'el.forever.info': 'An endless loop has no condition. It is only left by a jump (break, return, exit).',
   'el.try.name': 'Try-Catch', 'el.try.text': 'e', 'field.try': 'Exception variable',
@@ -537,6 +545,9 @@ Object.assign(I18N.en, {
   'help.move': 'Drag a block where you want it: the upper half of an element means before it, the lower half after it. Dropped on the lower half of a loop or If head it goes inside (for an If into the branch under the pointer). <kbd>Shift</kbd>+click selects several neighbouring elements to move, copy or delete them together. Alt+↑ / Alt+↓ reorder.',
 });
 Object.assign(I18N.fr, {
+  'for.var': 'Variable de comptage', 'for.from': 'Valeur de départ', 'for.to': 'Valeur finale', 'for.step': 'Pas',
+  'case.labels': 'Valeurs (une par ligne)', 'case.defaultLabel': 'Libellé du cas par défaut',
+  'thread.count': 'Nombre de branches', 'opt.disabledLong': 'Désactivé (ni exécuté, ni exporté)',
   'el.forever.name': 'Boucle infinie', 'field.forever': 'Libellé (facultatif)',
   'el.forever.info': "Une boucle infinie n'a pas de condition. On ne la quitte que par un saut (break, return, exit).",
   'el.try.name': 'Try-Catch', 'field.try': "Variable de l'exception",
@@ -563,6 +574,9 @@ Object.assign(I18N.fr, {
   'run.breakpoint': "Point d'arrêt atteint.",
 });
 Object.assign(I18N.it, {
+  'for.var': 'Variabile contatore', 'for.from': 'Valore iniziale', 'for.to': 'Valore finale', 'for.step': 'Passo',
+  'case.labels': 'Valori (uno per riga)', 'case.defaultLabel': 'Etichetta del caso predefinito',
+  'thread.count': 'Numero di rami', 'opt.disabledLong': 'Disattivato (non eseguito, non esportato)',
   'el.forever.name': 'Ciclo infinito', 'field.forever': 'Etichetta (facoltativa)',
   'el.forever.info': 'Un ciclo infinito non ha condizione. Si esce solo con un salto (break, return, exit).',
   'el.try.name': 'Try-Catch', 'field.try': "Variabile dell'eccezione",
