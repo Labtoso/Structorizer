@@ -33,7 +33,7 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -6px rgba(16, 24, 40, .12);
   --shadow-lg: 0 24px 60px -12px rgba(16, 24, 40, .28);
 
-  font-family: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-family: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
   color-scheme: light;
 }
@@ -350,18 +350,18 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 .run-status { font-size: 13px; padding: 7px 10px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
 .run-status.done { background: #e7f7ee; color: #1a7f45; }
 .run-status.error { background: var(--danger-soft); color: var(--danger); font-weight: 500; }
-#runVars { width: 100%; border-collapse: collapse; font: 12.5px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace; }
-#runVars caption { caption-side: bottom; text-align: left; color: var(--muted); font: 12.5px "Inter", sans-serif; padding: 4px 0; }
+#runVars { width: 100%; border-collapse: collapse; font: 12.5px/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
+#runVars caption { caption-side: bottom; text-align: left; color: var(--muted); font: 12.5px "Instrument Sans", sans-serif; padding: 4px 0; }
 #runVars td { padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-all; }
 #runVars td:first-child { color: var(--accent-text); width: 40%; }
 #runVars tr.changed td { background: #fff3c4; }
 #runOutput {
   margin: 0; min-height: 80px; max-height: 40vh; overflow: auto; padding: 10px 12px; border-radius: 9px; white-space: pre-wrap;
   background: var(--code-bg); color: var(--code-text); border: 1px solid var(--code-border);
-  font: 12.5px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 .run-hint { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
-.run-hint code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; }
+.run-hint code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11px; }
 
 /* the element that runs next / failed */
 #diagram .run-current { background: #fff3c4 !important; box-shadow: inset 0 0 0 2px #f5a524; }
@@ -453,7 +453,7 @@ dialog::backdrop { background: rgba(15, 17, 21, .35); backdrop-filter: blur(4px)
 #editDialog h4 { margin: 0 0 4px; font-size: 16px; }
 #editDialog label { display: block; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
 #editDialog textarea {
-  display: block; width: 100%; padding: 12px; font: 16px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; color: var(--text);
+  display: block; width: 100%; padding: 12px; font: 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; color: var(--text);
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; outline: none; resize: vertical;
 }
 #editDialog textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -479,7 +479,7 @@ dialog.info .close {
 .menu-items kbd { border: 0; background: none; padding: 0; }
 #infoBody pre {
   background: var(--code-bg); color: var(--code-text); border: 1px solid var(--code-border); padding: 14px 16px; overflow: auto; margin: 10px 0 0; border-radius: 10px; max-height: 58vh;
-  font: 13px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font: 13px/1.6 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 #infoBody .hint { color: var(--muted); font-size: 13px; }
 .sample-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -693,11 +693,11 @@ body.collapsed #sidebarGrip { display: none; }
 /* element editor */
 #editDialog .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 10px 0; }
 #editDialog input:not([type=checkbox]) {
-  display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 15px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
   color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; outline: none;
 }
 #editDialog input:not([type=checkbox]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-#editDialog #editComment { font: 14px/1.45 "Inter", system-ui, sans-serif; }
+#editDialog #editComment { font: 14px/1.45 "Instrument Sans", system-ui, sans-serif; }
 #editDialog .opt-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 #editDialog .opt-checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
 #editDialog .opt-checks input { accent-color: var(--accent); }
@@ -762,3 +762,45 @@ input[type="checkbox"], input[type="radio"], input[type="color"], input[type="fi
 .tool:active { cursor: grabbing; }
 label:has(> input:not([type="checkbox"], [type="radio"])), label:has(> textarea) { cursor: default; }
 button:disabled, [aria-disabled="true"] { cursor: default; }
+
+/* Colour row in the edit dialog */
+#editDialog .edit-color { display: grid; gap: 6px; margin: 4px 0 14px; font-size: 13px; color: var(--muted); }
+#editDialog .edit-color .opt-colors { max-width: 340px; }
+#editDialog [hidden] { display: none; }
+
+/* Context menu on diagram elements (right click / long press), styled like the app's menus */
+.ctx-menu {
+  position: fixed; z-index: 70; min-width: 250px; padding: 6px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg);
+  animation: pop .12s ease-out; user-select: none;
+}
+.ctx-menu[hidden] { display: none; }
+.ctx-menu button:not(.swatch) {
+  display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px; width: 100%;
+  padding: 6px 10px 6px 6px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 13.5px; text-align: left; color: var(--text);
+}
+.ctx-menu button:disabled { opacity: .4; }
+.ctx-menu button:not(.swatch):not(:disabled):is(:hover, :focus-visible) { background: var(--hover); outline: none; }
+.ctx-menu .ctx-label { white-space: nowrap; }
+.ctx-menu:focus { outline: none; }
+.ctx-menu kbd { color: var(--muted); font: inherit; font-size: 12px; margin-left: 18px; }
+.ctx-menu hr { border: 0; border-top: 1px solid var(--border); margin: 5px 4px; }
+.ctx-menu [aria-checked="true"] .ctx-check::before { content: '✓'; color: var(--accent); font-weight: 700; }
+.ctx-sub { position: relative; }
+.ctx-list {
+  display: none; position: absolute; left: calc(100% + 4px); top: -6px; min-width: 230px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg);
+}
+.ctx-menu.flip .ctx-list { left: auto; right: calc(100% + 4px); }
+.ctx-sub.open > .ctx-list { display: block; }
+@media (hover: hover) { .ctx-sub:hover > .ctx-list { display: block; } }
+.ctx-colors { padding: 4px 6px 2px; }
+.ctx-colors .swatch { width: auto; }
+#editDialog textarea + label, #editDialog #editComment { margin-top: 2px; }
+#editDialog label:has(> #editComment) { margin-top: 12px; }
+@media (pointer: coarse) {
+  .ctx-menu button:not(.swatch) { padding: 10px 12px 10px 8px; font-size: 15px; }
+  .ctx-menu kbd { display: none; }
+  .ctx-list { position: static; box-shadow: none; border: 0; padding: 0 0 0 14px; }
+  .ctx-menu { max-height: calc(100vh - 16px); overflow-y: auto; }
+}
