@@ -1,5 +1,4 @@
-/* Design: light or dark mode (dark is always the same very dark grey) and one accent colour
-   (--brand, set by themes.js from a preset or the colour picker). */
+/* light / dark mode; --brand is set by themes.js */
 :root {
   --brand: #4154be;
   --base: #f1f2f5; --sheet: #ffffff; --ink: #181a20; color-scheme: light;
@@ -37,7 +36,7 @@
 .palette h3 { letter-spacing: .09em; margin-bottom: 8px; }
 .tool { border: 1px solid var(--border); background: var(--surface); margin-bottom: 4px; }
 .tool i { background: var(--accent-soft); color: var(--accent-text); box-shadow: none; border-color: transparent; }
-/* canvas backgrounds: plain, dots, graph paper, lined paper, isometric */
+/* canvas backgrounds */
 #canvas { --glow: radial-gradient(ellipse at top left, var(--accent-soft), transparent 75%); background-color: var(--bg); }
 :root[data-bg="plain"] #canvas { background-image: var(--glow); background-size: 100% 100%; }
 :root[data-bg="dots"] #canvas, :root:not([data-bg]) #canvas { background-image: radial-gradient(var(--dot) 1px, transparent 1px), var(--glow); background-size: 20px 20px, 100% 100%; }
@@ -48,26 +47,35 @@
     linear-gradient(var(--minor) 1px, transparent 1px), linear-gradient(90deg, var(--minor) 1px, transparent 1px);
   background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
 }
-:root[data-bg="lines"] #canvas {
-  background-image: linear-gradient(90deg, transparent 47px, color-mix(in srgb, #e5484d 45%, var(--bg)) 47px 48px, transparent 48px),
-    linear-gradient(transparent 27px, color-mix(in srgb, var(--brand) 22%, var(--bg)) 27px 28px);
-  background-size: 100% 100%, 100% 28px;
+:root[data-bg="paper"] #canvas {
+  /* fine noise */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: var(--grain), var(--glow); background-size: 220px 220px, 100% 100%;
+}
+:root[data-mode="dark"][data-bg="paper"] #canvas { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root[data-bg="aurora"] #canvas {
+  /* accent glow from the corners */
+  background-image:
+    radial-gradient(60% 55% at 0% 0%, color-mix(in srgb, var(--brand) 26%, transparent), transparent 70%),
+    radial-gradient(55% 60% at 100% 100%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 85% 10%, color-mix(in srgb, var(--ink) 6%, transparent), transparent 70%);
+  background-size: 100% 100%; background-repeat: no-repeat;
 }
 :root[data-bg="iso"] #canvas {
-  /* isometric dot paper: rows offset by half a step, so neighbouring dots form equilateral triangles */
+  /* isometric dots: every other row shifted by half a step */
   --iso: color-mix(in srgb, var(--ink) 30%, var(--bg));
   background-image: radial-gradient(circle, var(--iso) 1.2px, transparent 1.4px), radial-gradient(circle, var(--iso) 1.2px, transparent 1.4px), var(--glow);
   background-size: 24px 41.57px, 24px 41.57px, 100% 100%;
   background-position: 0 0, 12px 20.78px, 0 0;
 }
 #diagram:not(.export) { border-radius: 12px; box-shadow: 0 5px 24px color-mix(in srgb, var(--ink) 9%, transparent); }
-#diagram:not(.export) .struct > .title { background: var(--accent-soft); font-family: 'JetBrains Mono', monospace; color: var(--accent-text); }
+#diagram:not(.export) .struct > .title { background: var(--accent-soft); font-weight: 650; letter-spacing: -.01em; color: var(--accent-text); }
 #startDialog { width: min(710px, calc(100vw - 28px)); padding: 0; overflow: auto; }
 .welcome-grid { display: grid; grid-template-columns: .86fr 1.14fr; }
 .welcome-actions { padding: clamp(18px, 3vw, 32px); }
 .welcome-cover { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 28px 22px; background-color: var(--cover); color: white; background-image: radial-gradient(#ffffff26 1px, transparent 1px); background-size: 15px 15px; }
 .welcome-brand { display: flex; align-items: center; gap: 9px; font-size: 22px; letter-spacing: -.055em; font-weight: 700; }
-.cover-diagram { font: 500 clamp(12px, 1.3vw, 15px)/1.6 'JetBrains Mono', monospace; color: var(--highlight); width: 100%; border: 1px solid currentColor; background: var(--cover); box-shadow: 6px 6px 0 color-mix(in srgb, var(--highlight) 24%, transparent); }
+.cover-diagram { font: 500 clamp(12px, 1.3vw, 15px)/1.6 "Instrument Sans", sans-serif; color: var(--highlight); width: 100%; border: 1px solid currentColor; background: var(--cover); box-shadow: 6px 6px 0 color-mix(in srgb, var(--highlight) 24%, transparent); }
 .cover-diagram > *, .cover-diagram section span { display: block; padding: 8px 12px; }
 .cover-diagram > * + *, .cover-diagram section span { border-top: 1px solid currentColor; }
 .cover-diagram > :first-child { color: var(--cover); background: var(--highlight); font-weight: 700; }
@@ -106,17 +114,19 @@
 .cp-row { display: flex; align-items: center; gap: 10px; }
 .cp-preview { width: 34px; height: 34px; border-radius: 9px; box-shadow: inset 0 0 0 1px #0002; flex: none; }
 .cp-hex {
-  flex: 1; min-width: 0; padding: 8px 10px; font: 14px 'JetBrains Mono', monospace; text-transform: lowercase;
+  flex: 1; min-width: 0; padding: 8px 10px; font: 14px ui-monospace, "Cascadia Mono", Consolas, monospace; text-transform: lowercase;
   color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 9px; outline: none;
 }
 .cp-hex:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.bg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.bg-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .bg-grid button { padding: 5px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 12px; font-weight: 600; color: var(--text); }
 .bg-grid button[aria-pressed="true"] { outline: 2px solid var(--brand); outline-offset: 1px; }
 .bg-grid button > span:first-child { display: block; height: 40px; border-radius: 6px; margin-bottom: 5px; background-color: var(--bg); box-shadow: inset 0 0 0 1px var(--border); }
 .bg-grid [data-bg="dots"] > span:first-child { background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 8px 8px; }
 .bg-grid [data-bg="grid"] > span:first-child { background-image: linear-gradient(color-mix(in srgb, var(--brand) 22%, var(--bg)) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--brand) 22%, var(--bg)) 1px, transparent 1px); background-size: 8px 8px; }
-.bg-grid [data-bg="lines"] > span:first-child { background-image: linear-gradient(90deg, transparent 9px, color-mix(in srgb, #e5484d 50%, var(--bg)) 9px 10px, transparent 10px), linear-gradient(transparent 7px, color-mix(in srgb, var(--brand) 28%, var(--bg)) 7px 8px); background-size: 100% 100%, 100% 8px; }
+.bg-grid [data-bg="paper"] > span:first-child { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 110px 110px; }
+:root[data-mode="dark"] .bg-grid [data-bg="paper"] > span:first-child { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.bg-grid [data-bg="aurora"] > span:first-child { background-image: radial-gradient(70% 70% at 0% 0%, color-mix(in srgb, var(--brand) 40%, transparent), transparent 70%), radial-gradient(70% 70% at 100% 100%, color-mix(in srgb, var(--brand) 28%, transparent), transparent 70%); }
 .bg-grid [data-bg="iso"] > span:first-child { background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.2px), radial-gradient(circle, var(--dot) 1px, transparent 1.2px); background-size: 10px 17.32px; background-position: 0 0, 5px 8.66px; }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @media (max-width: 640px) {

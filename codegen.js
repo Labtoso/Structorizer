@@ -1,25 +1,17 @@
 'use strict';
 
-/* =========================================================
-   Code export: complete programs that compile / run as they are.
-
-   Java:   one class Main. Every variable is a static field (all diagrams share
-           their variables, like the step-through run); its type is inferred
-           from the values assigned to it. Each further diagram becomes a static
-           method, e.g. a diagram named "max(a, b)" → static int max(int a, int b).
-   Python: globals initialised at the top, one def per diagram, main() at the end.
-
-   Element texts may be written Java/C-style or Python-style; common statements
-   (output, input, operators, literals, ++) are translated to the target language.
-   Also used by run.js: lines, isDefault, ident, parseFor, signature, splitTop.
-   ========================================================= */
+/* Export to Java and Python as complete, runnable programs.
+   Java: class Main, every variable a static field (diagrams share variables, like in a run),
+   types inferred from the assigned values, other diagrams become static methods
+   ("max(a, b)" -> static int max(int a, int b)).
+   Python: globals at the top, one def per diagram, main() at the end.
+   run.js uses lines, isDefault, ident, parseFor, signature, splitTop from here. */
 
 const lines = (t) => (t || '').split('\n').filter((l) => l.trim()).flatMap(keywordLine);
 
-/** Input / output written as in the original Structorizer: "INPUT x, y" (optionally with a
- *  prompt: INPUT "Age?" a) and "OUTPUT a, b" become ordinary input() / print() lines. */
+// original Structorizer syntax: INPUT x, y / INPUT "Age?" a / OUTPUT a, b
 function keywordLine(l) {
-  // declarations as written in the original: "var x: int <- 5", "const max <- 10", "type T = record{…}"
+  // "var x: int <- 5", "const max <- 10", "type T = record{…}"
   if (/^\s*type\s+[A-Za-z_]\w*\s*=/.test(l) || /^\s*(?:var|dim)\s+[A-Za-z_]\w*\s*(?::|as)\s*[\w\s[\].,]+$/i.test(l)) return [];
   l = l.replace(/^(\s*)(?:const|var|dim)\s+([A-Za-z_]\w*)\s*(?:(?::|as)\s*[^=<←:]+?)?\s*(?=<-|:=|←|=)/i, '$1$2 ');
   const inp = /^\s*(?:INPUT|EINGABE|ENTRÉE|INGRESSO)\s+(?:("(?:[^"\\]|\\.)*")\s*,?\s*)?([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s*;?\s*$/i.exec(l);
@@ -29,21 +21,20 @@ function keywordLine(l) {
   return [l];
 }
 
-/** In conditions a single "=" compares (as in the original Structorizer). */
+// a single "=" in a condition compares
 const eqCompare = (t) => mapCode(t || '', (c) => c.replace(/(^|[^=!<>:+\-*/%&|^])=(?![=>])/g, '$1=='));
 const isDefault = (c) => c.auto || /^(sonst|default|else|otherwise|sinon|altrimenti|_)$/i.test(c.label.trim());
 const ident = (s) => s.replace(/\W+/g, '_').replace(/^(\d)/, '_$1') || 'f';
 
-/* ---------------- small text helpers ---------------- */
+// small text helpers
 
 const STRING_RE = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/;
 
-/** Apply fn to the code outside string literals (and strFn to the literals). */
 function mapCode(code, fn, strFn = (s) => s) {
   return code.split(STRING_RE).map((part, i) => (i % 2 ? strFn(part) : fn(part))).join('');
 }
 
-/** Split at a separator that is not inside brackets or strings. */
+// split outside brackets and strings
 function splitTop(s, sep) {
   const out = [];
   let depth = 0;
@@ -68,15 +59,14 @@ function splitTop(s, sep) {
 
 const isStrLit = (s) => /^\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*$/.test(s);
 
-/** Common clean-up: no trailing ";", Pascal-style assignment, math symbols. */
+// trailing ";", Pascal assignment, math symbols
 const norm = (s) => mapCode((s || '').trim().replace(/;\s*$/, ''), (t) => t
   .replace(/:=|←|<-/g, '=').replace(/^leave$/, 'break').replace(/≠|<>/g, '!=').replace(/≤/g, '<=').replace(/≥/g, '>='));
 
-/** Arguments of every call of `name(...)` in a text. */
 function findCalls(text, name) {
   const calls = [];
   const re = new RegExp(`(^|[^.\\w])${name}\\s*\\(`, 'g');
-  const code = mapCode(text, (t) => t, (s) => s.replace(/[()]/g, ' ')); // ignore brackets in strings
+  const code = mapCode(text, (t) => t, (s) => s.replace(/[()]/g, ' ')); // brackets in strings
   let m;
   while ((m = re.exec(code))) {
     let depth = 1;
@@ -91,12 +81,11 @@ function findCalls(text, name) {
   return calls;
 }
 
-/* ---------------- for loops & function signatures ---------------- */
+// for loops & function signatures
 
-/** Understand the text of a for loop.
- *  range: "i = 1 to 10" (also bis/à/a, optional "step 2") · c: "int i = 0; i < n; i++" · in: "x in list" */
+// range: "i = 1 to 10" (also bis/à/a, optional "step 2"), c: "int i = 0; i < n; i++", in: "x in list"
 function parseFor(text) {
-  // "for …" / "foreach …" as written in the original Structorizer
+  // leading "for" / "foreach"
   let t = (text || '').trim().replace(/^(?:for\s*each|foreach|for)\b\s*/i, '');
   if (t.startsWith('(') && t.endsWith(')') && splitTop(t.slice(1, -1), ')').length === 1) t = t.slice(1, -1).trim(); // "(…)" around it
   const parts = t.split(';');
@@ -110,20 +99,20 @@ function parseFor(text) {
 
 const isNegative = (step) => /^\s*-/.test(step);
 
-/** Name and parameters of a diagram used as a function, e.g. "max(a, b)" or "int max(int a, int b)". */
+// "max(a, b)" or "int max(int a, int b)"
 function signature(d) {
-  // also Pascal style as in the original: "max(a: int; b: int): int"
+  // Pascal style: "max(a: int; b: int): int"
   const m = /^\s*(?:[A-Za-z_]\w*\s+)?([A-Za-z_]\w*)\s*\((.*)\)\s*(?::\s*[^()]*)?$/.exec(d.name);
   const param = (p) => (p.includes(':') ? p.split(':')[0].trim().split(/\s+/).pop() : p.trim().split(/\s+/).pop());
   return m
     ? { name: m[1], params: m[2].split(/[,;]/).map((p) => p.trim()).filter(Boolean).flatMap((p) => {
-      // "a, b: int" in Pascal: several names before one type
+      // Pascal "a, b: int"
       return p.includes(':') ? [param(p)] : [p.split(/\s+/).pop()];
     }).filter(Boolean) }
     : { name: ident(d.name), params: [] };
 }
 
-/* ---------------- analysis: variables, types, functions ---------------- */
+// analysis: variables, types, functions
 
 const TYPE_WORDS = 'int|long|short|byte|double|float|boolean|bool|char|String|string|var|let|const|auto|Integer|Double';
 const DECL_RE = new RegExp(`^(?:final\\s+)?(${TYPE_WORDS})(?:\\s*\\[\\s*\\])?\\s+(?=[A-Za-z_]\\w*\\s*(?:=|$))`);
@@ -132,7 +121,6 @@ const JAVA_TYPE = { int: 'int', long: 'long', short: 'int', byte: 'int', double:
 const RANK = { boolean: 0, char: 0, int: 1, long: 2, double: 3, String: 4 };
 const DEFAULT_VALUE = { java: { int: '0', long: '0', double: '0.0', boolean: 'false', char: "' '", String: '""' }, python: { int: '0', long: '0', double: '0.0', boolean: 'False', char: '""', String: '""' } };
 
-/** Walk all elements of a list (depth first). */
 function walkNodes(list, fn) {
   list.forEach((n) => { fn(n); childLists(n).forEach((l) => walkNodes(l, fn)); });
 }
@@ -146,14 +134,14 @@ function analyze() {
   });
   const ctx = { funcs, types: new Map(), declared: new Map(), imports: new Set() };
 
-  // statements per diagram: { text, fn (function the diagram belongs to or null) }
+  // { text, fn (null for main) }
   const assigns = []; // { name, expr | type, fn }
   const returns = []; // { expr, fn }
-  const exprs = []; // every text, to find function calls
+  const exprs = []; // all texts, for finding calls
   project.diagrams.forEach((d, i) => {
     const fn = i === 0 ? null : funcs.get(signature(d).name);
     walkNodes(d.body, (n) => {
-      if (n.auto && n.type !== 'for' && n.type !== 'jump') return; // placeholders are exported as comments
+      if (n.auto && n.type !== 'for' && n.type !== 'jump') return; // placeholders become comments
       exprs.push(n.text);
       if (n.type === 'instruction' || n.type === 'call') {
         lines(n.text).forEach((l) => collectAssign(norm(l), fn, assigns, ctx));
@@ -212,7 +200,6 @@ function mergeType(types, name, t) {
   else if (t !== 'boolean') types.set(name, wider(old, t));
 }
 
-/** Guess the type of an expression from literals, functions and known variables. */
 function exprType(e, ctx, fn) {
   const s = norm(e);
   if (!s) return 'int';
@@ -234,11 +221,10 @@ function exprType(e, ctx, fn) {
   return t;
 }
 
-/* ---------------- statement & expression translation ---------------- */
+// statement & expression translation
 
 const OUT_RE = /^(System\.out\.println|System\.out\.printf|System\.out\.format|System\.out\.print|printf|println|print|console\.log|ausgabe|output|writeln|write)\s*\(([\s\S]*)\)$/;
 
-/** Java expression. */
 function jx(e, ctx) {
   return mapCode(norm(e), (t) => {
     t = t.replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\s+/g, '!')
@@ -262,7 +248,6 @@ function jx(e, ctx) {
   }, (s) => (s.startsWith("'") && s.length !== 3 ? `"${s.slice(1, -1).replace(/\\'/g, "'").replace(/"/g, '\\"')}"` : s));
 }
 
-/** Python expression. */
 function px(e, ctx) {
   return mapCode(norm(e), (t) => {
     t = t.replace(/&&/g, ' and ').replace(/\|\|/g, ' or ').replace(/!(?!=)\s*/g, 'not ')
@@ -288,7 +273,7 @@ function px(e, ctx) {
   });
 }
 
-/** Python can't add numbers to strings: "a = " + x → "a = " + str(x). */
+// "a = " + x -> "a = " + str(x)
 function pyConcat(e) {
   const ops = splitTop(e, '+');
   if (ops.length < 2 || !ops.some(isStrLit)) return e;
@@ -298,7 +283,6 @@ function pyConcat(e) {
   return out.join(' + ');
 }
 
-/** Output statements (println, print, printf, console.log, …) in the target language. */
 function outputStmt(s, lang, ctx) {
   const m = OUT_RE.exec(s);
   if (!m) return null;
@@ -325,13 +309,13 @@ function outputStmt(s, lang, ctx) {
   return `print(${parts.join(', ')})`;
 }
 
-/** One line of an instruction / call; null = leave out (imports, Scanner setup, bare declarations). */
+// null = leave out (imports, Scanner setup, bare declarations)
 function statement(line, lang, ctx) {
   const s = norm(line);
   if (!s || /^import\b/.test(s) || /\bnew\s+Scanner\b/.test(s)) return null;
   const out = outputStmt(s, lang, ctx);
   if (out) return out;
-  if (DECL_RE.test(s) && !/=/.test(s.replace(DECL_RE, ''))) return null; // "int x;" – the variable already exists
+  if (DECL_RE.test(s) && !/=/.test(s.replace(DECL_RE, ''))) return null; // "int x;", already declared
   const body = s.replace(DECL_RE, '');
   const inc = /^(?:(\+\+|--)([A-Za-z_]\w*)|([A-Za-z_]\w*)(\+\+|--))$/.exec(body);
   if (inc) {
@@ -346,14 +330,14 @@ function statement(line, lang, ctx) {
   return lang === 'java' ? `${jx(body, ctx)};` : px(body, ctx);
 }
 
-/** A condition / value; placeholder texts become false / 0 so the program still runs. */
+// placeholder texts become false / 0 so the program still runs
 function cond(n, lang, ctx, fallback = 'false') {
   if (n.auto) return lang === 'java' ? `${fallback} /* ${n.text} */` : (/false/i.test(fallback) ? 'False' : fallback);
   const text = eqCompare(n.type === 'while' ? n.text.replace(/^\s*while\b\s*/i, '') : n.text);
   return lang === 'java' ? jx(text, ctx) : px(text, ctx);
 }
 
-/** Case label as a constant: numbers and quoted text stay, plain words get quotes. */
+// plain words get quotes
 function caseLabel(l, lang) {
   const s = l.trim();
   if (isStrLit(s)) return lang === 'java' && s.startsWith("'") && s.length !== 3 ? `"${s.slice(1, -1)}"` : s;
@@ -361,9 +345,9 @@ function caseLabel(l, lang) {
   return `"${s.replace(/"/g, '\\"')}"`;
 }
 
-/* ---------------- Java ---------------- */
+// Java
 
-/** Can execution continue after this element? (Java rejects unreachable code and missing returns.) */
+// javac rejects unreachable code and missing returns
 function completes(n) {
   if (n.disabled) return true;
   if (n.type === 'forever') return hasBreak(n.body);
@@ -372,7 +356,7 @@ function completes(n) {
   if (n.type === 'switch') return !n.cases.some(isDefault) || n.cases.some((c) => listCompletes(c.body));
   return true;
 }
-/** Is there a break that leaves this loop (not one of an inner loop)? */
+// a break of this loop, not of an inner one
 function hasBreak(list) {
   return list.some((n) => {
     if (n.disabled) return false;
@@ -382,7 +366,7 @@ function hasBreak(list) {
   });
 }
 
-/** "until …" in a do-while: the loop goes on while the condition is false */
+// do-while "until …" loops while the condition is false
 const untilText = (n) => /^\s*(?:until|bis|jusqu'à|finché non)\b\s*([\s\S]*)$/i.exec(n.text || '')?.[1] ?? null;
 
 const listCompletes = (list) => !list.length || completes(list[list.length - 1]);
@@ -390,7 +374,7 @@ const listCompletes = (list) => !list.length || completes(list[list.length - 1])
 function javaList(list, ind, ctx) {
   return list.map((n, i) => {
     const code = javaNode(n, ind, ctx);
-    // a jump in the middle of a block would make the rest unreachable (compile error)
+    // code after a jump would be unreachable (compile error)
     if (i < list.length - 1 && !completes(n)) {
       const p = '    '.repeat(ind);
       return `${p}if (true) {\n${code.replace(/^(?=.)/gm, '    ')}${p}}\n`;
@@ -416,7 +400,7 @@ function javaNode(n, ind, ctx) {
       if (/^(exit|quit|halt)\b|^System\.exit/.test(s)) return `${p}System.exit(0);\n`;
       return `${p}${statement(s, 'java', ctx) || ';'}\n`;
     }
-    // Java rejects "while (false)" (unreachable body), Boolean.FALSE is not a constant
+    // javac rejects "while (false)"; Boolean.FALSE is not a constant
     case 'while': return `${p}while (${cond(n, 'java', ctx, 'Boolean.FALSE')}) {\n${block(n.body)}${p}}\n`;
     case 'dowhile': {
       const u = untilText(n);
@@ -519,7 +503,7 @@ function generateJava() {
     + '}\n';
 }
 
-/* ---------------- Python ---------------- */
+// Python
 
 function pyList(list, ind, ctx) {
   if (!list.length) return `${'    '.repeat(ind)}pass\n`;
@@ -566,7 +550,7 @@ function pyNode(n, ind, ctx) {
         const end = /^-?\d+$/.test(f.to) ? String(Number(f.to) + (neg ? -1 : 1)) : `${to} ${neg ? '-' : '+'} 1`;
         return `${p}for ${f.v} in range(${px(f.from, ctx)}, ${end}${f.step === '1' ? '' : `, ${px(f.step, ctx)}`}):\n${block(n.body)}`;
       }
-      if (f?.kind === 'c') { // init, then a while loop with the update at the end
+      if (f?.kind === 'c') { // init, then while with the update at the end
         const init = statement(f.init, 'python', ctx);
         const upd = f.update.split(',').map((u) => statement(u, 'python', ctx)).filter(Boolean);
         return `${init ? `${p}${init}\n` : ''}${p}while ${px(f.cond, ctx)}:\n`
@@ -602,7 +586,7 @@ function pyNode(n, ind, ctx) {
   return '';
 }
 
-/** "global a, b" so a function changes the shared variables instead of local copies. */
+// "global a, b" so functions change the shared variables
 function pyGlobals(ind, ctx, params) {
   const names = [...ctx.types.keys()].filter((k) => !params.includes(k));
   return names.length ? `${'    '.repeat(ind)}global ${names.join(', ')}\n` : '';
@@ -615,7 +599,7 @@ function generatePython() {
     const f = ctx.funcs.get(signature(d).name);
     return `# ${d.name}\ndef ${f.name}(${f.params.join(', ')}):\n${pyGlobals(1, ctx, f.params)}${pyList(d.body, 1, ctx)}`;
   });
-  // main first in the file is fine: functions are looked up when main() runs
+  // main first is fine, names are looked up when main() runs
   const code = defs.join('\n\n');
   const imports = ['math', 'random', 'sys', 'threading'].filter((m) => new RegExp(`\\b${m}\\.`).test(code));
   const globals = [...ctx.types].map(([k, t]) => `${k} = ${DEFAULT_VALUE.python[t]}\n`).join('');

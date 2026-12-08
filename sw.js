@@ -1,27 +1,26 @@
 'use strict';
-/* Offline support: the app shell is cached on install; pages are fetched fresh
-   when online (cache as fallback), other files are served from the cache and
-   refreshed in the background. Bump VERSION whenever a precached file changes. */
+// pages network first, everything else stale-while-revalidate.
+// bump VERSION when a precached file changes
 
-const VERSION = 'v29';
+const VERSION = 'v31';
 const CACHE = `structorizer-${VERSION}`;
 const SHELL = [
   './',
   'index.html',
   'clear-old-cookies.js',
-  'vendor/fonts/fonts.css',
-  'vendor/fonts/inter-latin-wght-normal.woff2',
-  'vendor/fonts/jetbrains-mono-latin-wght-normal.woff2',
-  'style.css?v=30',
-  'themes.css?v=6',
-  'themes.js?v=4',
-  'i18n.js?v=22',
-  'app.js?v=23',
+  'vendor/fonts/fonts.css?v=2',
+  'vendor/fonts/instrument-sans-latin.woff2',
+  'vendor/fonts/instrument-sans-latin-ext.woff2',
+  'style.css?v=32',
+  'themes.css?v=7',
+  'themes.js?v=6',
+  'i18n.js?v=23',
+  'app.js?v=25',
   'codegen.js?v=2',
   'run.js?v=8',
   'samples.js?v=2',
   'analyser.js?v=1',
-  'nsd.js?v=1',
+  'nsd.js?v=2',
   'favicon.svg?v=2',
   'manifest.webmanifest',
   'icons/icon-192.png',
@@ -51,7 +50,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return;
 
   if (req.mode === 'navigate') {
-    // network first, so a new version shows up right away when online
+    // network first so updates show up right away
     e.respondWith(
       fetch(req)
         .then((res) => { put(req, res.clone()); return res; })

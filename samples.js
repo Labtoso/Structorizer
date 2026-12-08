@@ -1,13 +1,9 @@
 'use strict';
 
-/* =========================================================
-   Example projects: small programs that show the elements and
-   work in Run (step through) and in the Java / Python export.
-   Texts in the diagrams are code (the same in every language);
-   titles and descriptions are translated here.
-   ========================================================= */
+/* Example projects. Diagram texts are code and the same in every language,
+   titles and descriptions are translated here. */
 
-// Element builders (fresh ids every time a sample is loaded)
+// element builders, fresh ids on every load
 const S = {
   ins: (text) => ({ type: 'instruction', text }),
   call: (text) => ({ type: 'call', text }),
@@ -190,7 +186,7 @@ const SAMPLES = [
   },
 ];
 
-/** Give every element an id and mark texts as edited (not placeholders). */
+// marks texts as edited so they are not placeholders
 function buildSampleBody(list) {
   return list.map((n) => {
     const node = { ...n, id: uid(), auto: false };
@@ -202,7 +198,6 @@ function buildSampleBody(list) {
   });
 }
 
-/** Dialog listing the examples; picking one opens it as a new project. */
 function showSamples() {
   const list = document.createElement('div');
   list.className = 'sample-list';
@@ -228,7 +223,7 @@ function showSamples() {
 
 async function openSample(s) {
   $('#infoDialog').close();
-  // the browser only keeps one project: ask before replacing one that has content
+  // only one project is kept, so ask before replacing a non-empty one
   const hasContent = project && project.diagrams.some((d) => d.body.length);
   if (hasContent && !await ask(tr('samples.replace', { title: project.title }), null, tr('samples.open'))) {
     if (!project) showStart();
@@ -238,7 +233,6 @@ async function openSample(s) {
   loadProject(sampleProject(s));
 }
 
-/** A new project made from a sample, titled in the current language. */
 function sampleProject(sample) {
   const title = sample.title[lang] || sample.title.en;
   return {
