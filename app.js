@@ -1,12 +1,8 @@
 'use strict';
 
-/* =========================================================
-   Structorizer v2 – plain JS, no build step.
-   Data model:
-     project = { title, active, diagrams: [{ name, body: [node] }] }
-     node    = { id, type, text, body? , yes?, no?, cases?: [{ label, body }], threads?,
-                 catch?, fin? (try), comment?, color?, disabled?, collapsed?, breakpoint? }
-   ========================================================= */
+/* project = { title, active, diagrams: [{ name, body: [node] }] }
+   node    = { id, type, text, body?, yes?, no?, cases?: [{ label, body }], threads?,
+                    catch?, fin? (try), comment?, color?, disabled?, collapsed?, breakpoint? } */
 
 const STORAGE_KEY = 'structorizer-v2';
 const $ = (sel) => document.querySelector(sel);
@@ -34,12 +30,12 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = true;
 });
 let selectedId = null;
-let extentId = null; // other end of a selected range of neighbours (Shift+click), or null
+let extentId = null; // other end of a Shift+click range
 let past = [];
 let future = [];
-let runner = null; // step-through run in progress (run.js)
+let runner = null; // see run.js
 
-/* ---------------- model helpers ---------------- */
+// model helpers
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -63,7 +59,7 @@ function childLists(node) {
   return [];
 }
 
-/** Find node by id -> { node, list, index } */
+// -> { node, list, index }
 function find(id, list = diagram().body) {
   for (let i = 0; i < list.length; i++) {
     if (list[i].id === id) return { node: list[i], list, index: i };
@@ -81,7 +77,7 @@ function containsList(node, list) {
 
 const diagram = () => project.diagrams[project.active];
 
-/* ---------------- history & persistence ---------------- */
+// history & persistence
 
 function snapshot() {
   past.push(JSON.stringify(project));
@@ -89,7 +85,7 @@ function snapshot() {
   future = [];
 }
 
-/** For text fields: take one snapshot on the first change after focusing. */
+// text fields: one undo snapshot per focus
 function snapshotOnce(input) {
   let taken = false;
   input.addEventListener('focus', () => { taken = false; });
@@ -100,7 +96,7 @@ function commit() {
   document.title = `${project.title} – Structorizer`;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(project)); } catch (e) { /* ignore */ }
   render();
-  if (runner?.done) renderRunState(); // Back after the end of a run is only possible while unchanged
+  if (runner?.done) renderRunState(); // stepping back after the end only works while unchanged
 }
 
 function undo() {
@@ -140,8 +136,7 @@ function newProject(title) {
   });
 }
 
-/** Put all text the user has not changed into the current language.
- *  Projects saved before translations existed were German and have no auto flags. */
+// projects from before the translations are German and have no auto flags
 function localizeProject(p) {
   const de = I18N.de;
   p.auto ??= p.title === de['project.default'];
@@ -192,11 +187,11 @@ function applyLanguage() {
   });
 }
 
-/* ---------------- rendering ---------------- */
+// rendering
 
 const targetOf = new WeakMap(); // DOM element -> { list, index } (element or empty sequence)
 
-let selectedSet = new Set(); // ids of the selected elements (one, or a range of neighbours)
+let selectedSet = new Set(); // one id, or a range of neighbours
 
 function render() {
   closeMovePicker();
@@ -248,7 +243,7 @@ function renderNode(node) {
   if (selectedSet.has(node.id)) el.classList.add('selected');
   decorate(el, node);
 
-  // collapsed: only the first line of the text, the content is hidden
+  // collapsed: first line only
   if (node.collapsed && childLists(node).length) {
     el.classList.add('collapsed');
     const first = (node.text || '').split('\n')[0] || tr(`el.${node.type}.name`);
@@ -318,7 +313,6 @@ function renderNode(node) {
   return el;
 }
 
-/** Look of the element's options: colour, comment, disabled, breakpoint. */
 function decorate(el, node) {
   if (node.color) { el.dataset.color = node.color; el.style.setProperty('--el-color', `#${node.color}`); }
   if (node.disabled) el.classList.add('disabled');
@@ -326,7 +320,6 @@ function decorate(el, node) {
   if (node.comment) { el.classList.add('has-comment'); el.title = node.comment; }
 }
 
-/** Top / bottom bar of a parallel block: diagonals in both corners (one bar per thread split). */
 function parallelBar(text, pos) {
   const bar = label(text, `par ${pos}`);
   const d = pos === 'top' ? ['M0 0L10 10', 'M10 0L0 10'] : ['M0 10L10 0', 'M0 0L10 10'];
@@ -345,14 +338,12 @@ function decisionHead(text, labels) {
   return head;
 }
 
-/** Columns size to their content, so the diagonals and branch labels are placed
- *  after layout using the real column boundaries.
- *  If:     two diagonals meeting at the bottom between "wahr" and "falsch".
- *  Switch: the diagonals meet at the start of the default (last) column, on top of a
- *          row of case labels; every column divider continues up to the diagonal. */
+/* Columns size to their content, so diagonals and branch labels are placed after layout.
+   Switch: the diagonals meet at the start of the default (last) column, above a row of
+   case labels; every column divider goes up to the diagonal. */
 function layoutDecisions(root = document.querySelector('#diagram')) {
-  // Inner heads first: their minimum widths can widen the outer ones. Repeat until nothing moves,
-  // otherwise an outer diagonal keeps the old width and runs past the frame.
+  // inner heads first, they can widen the outer ones. repeat until stable, otherwise an
+  // outer diagonal keeps the old width and runs past the frame
   const heads = [...root.querySelectorAll('.if > .head, .switch > .head')].reverse();
   for (let pass = 0; pass < 4; pass++) {
     const before = heads.map((h) => h.offsetWidth + 'x' + h.offsetHeight);
@@ -368,7 +359,7 @@ function layoutHead(head) {
     const cols = [...row.querySelectorAll(':scope > .seq')];
     const branches = [...head.querySelectorAll('.branch')];
 
-    // Switch: each case column is at least as wide as its label
+    // case columns at least as wide as their label
     if (isSwitch) {
       branches.forEach((b) => { b.style.width = ''; }); // measure natural label width
       cols.forEach((c, i) => { c.style.minWidth = `${Math.min(branches[i].scrollWidth + 14, 240)}px`; });
@@ -388,13 +379,13 @@ function layoutHead(head) {
       divider.setAttribute('aria-valuenow', Math.round(100 * split / w));
     }
     const band = isSwitch ? Math.max(...branches.map((b) => b.offsetHeight)) + 6 : 0;
-    // Height so that the condition stays above both diagonals (it used to be crossed by them)
+    // keep the condition above both diagonals
     const cond = head.querySelector('.cond');
     const range = document.createRange();
     range.selectNodeContents(cond);
     const t = range.getBoundingClientRect();
     const em = parseFloat(getComputedStyle(head).fontSize) || 16;
-    // the triangle needs room beside the text: the head is at least ~1.6 × as wide as the condition
+    // head at least ~1.6x as wide as the condition, the triangle needs room
     const minW = Math.ceil(t.width * 1.6 + 2 * em);
     if (parseFloat(head.style.minWidth || 0) !== minW) head.style.minWidth = `${minW}px`;
     const below = (isSwitch ? 0 : branches[0]?.offsetHeight || 0); // If: room for "true" / "false"
@@ -405,7 +396,7 @@ function layoutHead(head) {
       const top = t.bottom - base.top + 0.25 * em;
       if (xl > 0 && xl < split) need = Math.max(need, (top * split) / xl);
       if (xr < w && xr > split) need = Math.max(need, (top * (w - split)) / (w - xr));
-      need = Math.min(need, 8 * top); // very wide texts: keep it bounded
+      need = Math.min(need, 8 * top); // cap for very wide texts
     }
     const height = Math.ceil(need + Math.max(band, below));
     if (Math.abs(head.offsetHeight - height) > 1) head.style.height = `${height}px`;
@@ -422,7 +413,7 @@ function layoutHead(head) {
 
     branches.forEach((b, i) => {
       if (isSwitch) {
-        // centered in its own cell of the label row
+        // centred in its cell of the label row
         b.style.left = `${edges[i].left}px`;
         b.style.width = `${edges[i].right - edges[i].left}px`;
         b.style.right = '';
@@ -433,12 +424,12 @@ function layoutHead(head) {
     });
   }
 }
-// Re-measure whenever the diagram's size changes (web font loaded, sidebar toggled, window resized)
+// re-measure on resize (web font loaded, sidebar toggled, window resized)
 new ResizeObserver(() => layoutDecisions()).observe(document.querySelector('#diagram'));
 document.fonts?.ready.then(() => layoutDecisions());
 
-// A saved proportion belongs to the If node, so nested diagrams, undo and
-// file/image exports use the same layout. Older files keep automatic sizing.
+// the proportion is stored on the If node so undo and exports keep it;
+// older files have none and size automatically
 function addBranchDivider(row, node) {
   const first = row.firstElementChild;
   const grip = document.createElement('div');
@@ -452,8 +443,7 @@ function addBranchDivider(row, node) {
   grip.setAttribute('aria-valuemax', '100');
   row.append(grip);
 
-  // Without a saved proportion both branches get the same width where their content allows,
-  // so the tip of the triangle sits in the middle.
+  // no saved proportion: equal widths where possible, so the tip sits in the middle
   function display(ratio) {
     first.style.flex = Number.isFinite(ratio) && ratio > 0 && ratio < 1
       ? '0 1 ' + (ratio * 100) + '%' : '1 1 0';
@@ -515,7 +505,7 @@ function addBranchDivider(row, node) {
     preview(first.getBoundingClientRect().right + (event.key === 'ArrowLeft' ? -step : step));
     finish(true);
   };
-  // double click: tip of the triangle exactly in the middle
+  // double click resets to the middle
   grip.addEventListener('dblclick', () => {
     if (node.splitRatio === 0.5) return;
     snapshot();
@@ -541,7 +531,7 @@ function renderTabs() {
   const tabs = $('#tabs');
   tabs.replaceChildren();
   project.diagrams.forEach((d, i) => {
-    // A tab is a container with two real buttons (name + close); buttons can't be nested.
+    // not a button itself, buttons can't be nested
     const t = document.createElement('div');
     t.className = 'tab' + (i === project.active ? ' active' : '');
     const name = document.createElement('button');
@@ -578,7 +568,7 @@ function renderTabs() {
   });
 }
 
-/** In-app replacement for prompt()/confirm(). Resolves with the text (or true), or null when cancelled. */
+// replaces prompt()/confirm(); resolves to the text (or true), null on cancel
 function ask(title, value = null, okLabel = 'OK') {
   const dlg = $('#askDialog');
   const input = $('#askInput');
@@ -613,168 +603,44 @@ async function renameDiagram(i) {
   commit();
 }
 
-/* ---------------- properties panel ---------------- */
+// edit commands (no property panel: text in the dialog, the rest in the menus)
 
 function renderProps() {
   updateEditActions();
-  const hit = selectedId && find(selectedId);
-  $('#props').hidden = !hit;
-  $('#deleteBtn').disabled = !hit;
-  if (!hit) return;
-  const block = selection();
-  $('#moveUp').disabled = block.index === 0;
-  $('#moveDown').disabled = block.index + block.count === block.list.length;
-  const node = hit.node;
-  $('#propTitle').textContent = tr(`el.${node.type}.name`);
-  $('#propLabel').textContent = tr(`field.${node.type}`);
-  const text = $('#propText');
-  if (document.activeElement !== text) text.value = node.text;
-
-  renderOptions(node);
-
-  const caseBox = $('#caseProps');
-  if (node.type === 'parallel') { renderThreadProps(node, caseBox); return; }
-  if (node.type !== 'switch') { caseBox.replaceChildren(); return; }
-  if (caseBox.contains(document.activeElement)) return;
-  caseBox.replaceChildren();
-  const heading = document.createElement('div');
-  heading.className = 'case-heading';
-  heading.textContent = tr('case.heading');
-  caseBox.append(heading);
-  node.cases.forEach((c, i) => {
-    const row = document.createElement('div');
-    row.className = 'case-row';
-    const inp = document.createElement('input');
-    inp.setAttribute('autocapitalize', 'off');
-    inp.setAttribute('autocorrect', 'off');
-    inp.spellcheck = false;
-    inp.value = c.label;
-    inp.placeholder = i === node.cases.length - 1 ? tr('case.default') : tr('case.placeholder', { n: i + 1 });
-    inp.setAttribute('aria-label', inp.placeholder);
-    const snap = snapshotOnce(inp);
-    inp.oninput = () => { snap(); c.label = inp.value; c.auto = false; commit(); };
-    const rm = document.createElement('button');
-    rm.textContent = '−';
-    rm.title = tr('case.remove');
-    rm.disabled = node.cases.length <= 2;
-    rm.onclick = async () => {
-      if (c.body.length && !await ask(tr('case.removeAsk', { label: c.label, n: c.body.length }), null, tr('common.remove'))) return;
-      snapshot();
-      node.cases.splice(i, 1);
-      commit();
-    };
-    row.append(inp, rm);
-    caseBox.append(row);
-  });
-  const add = document.createElement('button');
-  add.className = 'small';
-  add.textContent = tr('case.add');
-  add.onclick = () => {
-    snapshot();
-    // next free number, inserted before the default case
-    const used = node.cases.map((c) => Number(c.label)).filter(Number.isFinite);
-    const next = used.length ? Math.max(...used) + 1 : node.cases.length;
-    node.cases.splice(node.cases.length - 1, 0, { label: String(next), body: [] });
-    commit();
-  };
-  caseBox.append(add);
 }
 
-/* Element options (as in the original Structorizer): comment, disabled, collapsed, breakpoint, colour */
+// same colours as the original's toolbar
 const COLORS = ['', 'ff8080', 'ffff80', '80ff80', '80ffff', '0080ff', 'ff80c0', 'c0c0c0', 'ff8000', '8080ff'];
 
-function renderOptions(node) {
-  const comment = $('#propComment');
-  if (document.activeElement !== comment) comment.value = node.comment || '';
-  $('#optDisabled').checked = !!node.disabled;
-  $('#optCollapsed').checked = !!node.collapsed;
-  $('#optCollapsedBox').hidden = !childLists(node).length;
-  $('#optBreakpoint').checked = !!node.breakpoint;
-  const row = $('#colorRow');
-  row.setAttribute('aria-label', tr('opt.color'));
-  if (!row.children.length) {
-    COLORS.forEach((c) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'swatch';
-      b.dataset.color = c;
-      b.setAttribute('role', 'radio');
-      if (c) b.style.setProperty('--swatch', `#${c}`);
-      b.onclick = () => setOption('color', c || undefined);
-      row.append(b);
-    });
-  }
-  row.querySelectorAll('.swatch').forEach((b) => {
-    b.title = b.dataset.color ? `#${b.dataset.color}` : tr('opt.noColor');
-    b.setAttribute('aria-checked', String((node.color || '') === b.dataset.color));
+function colorSwatches(current, onPick) {
+  return COLORS.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.dataset.color = c;
+    b.setAttribute('role', 'radio');
+    b.title = c ? `#${c}` : tr('opt.noColor');
+    b.setAttribute('aria-label', b.title);
+    b.setAttribute('aria-checked', String((current || '') === c));
+    if (c) b.style.setProperty('--swatch', `#${c}`);
+    b.onclick = () => onPick(c);
+    return b;
   });
 }
 
 function setOption(key, value) {
-  const hit = selectedId && find(selectedId);
-  if (!hit) return;
-  if ((hit.node[key] ?? undefined) === (value || undefined)) return;
+  const sel = selection();
+  if (!sel) return;
+  const nodes = key === 'collapsed' ? sel.nodes.filter((n) => childLists(n).length) : sel.nodes;
+  if (nodes.every((n) => (n[key] ?? undefined) === (value || undefined))) return;
   snapshot();
-  if (value) hit.node[key] = value; else delete hit.node[key];
+  nodes.forEach((n) => { if (value) n[key] = value; else delete n[key]; });
   commit();
 }
 
-$('#optDisabled').onchange = (e) => setOption('disabled', e.target.checked);
-$('#optCollapsed').onchange = (e) => setOption('collapsed', e.target.checked);
-$('#optBreakpoint').onchange = (e) => setOption('breakpoint', e.target.checked);
-const snapComment = snapshotOnce($('#propComment'));
-$('#propComment').addEventListener('input', (e) => {
-  const hit = find(selectedId);
-  if (!hit) return;
-  snapComment();
-  if (e.target.value) hit.node.comment = e.target.value; else delete hit.node.comment;
-  commit();
-});
+// selection & deletion
 
-/** Parallel block: list of threads with remove buttons and "add thread". */
-function renderThreadProps(node, box) {
-  box.replaceChildren();
-  const heading = document.createElement('div');
-  heading.className = 'case-heading';
-  heading.textContent = tr('thread.heading');
-  box.append(heading);
-  node.threads.forEach((t, i) => {
-    const row = document.createElement('div');
-    row.className = 'case-row thread-row';
-    const name = document.createElement('span');
-    name.textContent = tr('thread.label', { n: i + 1 });
-    const count = document.createElement('small');
-    count.textContent = t.length ? `(${t.length})` : '';
-    const rm = document.createElement('button');
-    rm.textContent = '−';
-    rm.title = tr('thread.remove');
-    rm.disabled = node.threads.length <= 2;
-    rm.onclick = async () => {
-      if (t.length && !await ask(tr('thread.removeAsk', { n: i + 1, count: t.length }), null, tr('common.remove'))) return;
-      snapshot();
-      node.threads.splice(i, 1);
-      commit();
-    };
-    row.append(name, count, rm);
-    box.append(row);
-  });
-  const add = document.createElement('button');
-  add.className = 'small';
-  add.textContent = tr('thread.add');
-  add.onclick = () => { snapshot(); node.threads.push([]); commit(); };
-  box.append(add);
-}
-
-const snapText = snapshotOnce($('#propText'));
-$('#propText').addEventListener('input', (e) => {
-  const hit = find(selectedId);
-  if (hit) { snapText(); hit.node.text = e.target.value; hit.node.auto = false; commit(); }
-});
-
-/* ---------------- selection & deletion ---------------- */
-
-/** The selected block: one element, or neighbours in the same branch selected with Shift
- *  (as in the original). -> { list, index, count, nodes, node (the one shown in the panel) } */
+// -> { list, index, count, nodes, node }
 function selection() {
   const hit = selectedId && find(selectedId);
   if (!hit) return null;
@@ -784,7 +650,7 @@ function selection() {
   return { list: hit.list, index, count, nodes: hit.list.slice(index, index + count), node: hit.node };
 }
 
-/** The block that a drag of this element moves: the whole selection if the element is part of it. */
+// dragging a selected element drags the whole selection
 function blockOf(id) {
   const sel = selection();
   if (sel && sel.nodes.some((n) => n.id === id)) return sel;
@@ -792,7 +658,7 @@ function blockOf(id) {
   return hit && { list: hit.list, index: hit.index, count: 1, nodes: [hit.node], node: hit.node };
 }
 
-/** Show the selection: only toggles classes, no re-render, so double clicks keep their target. */
+// classes only, a re-render would break double clicks
 function markSelection() {
   selectedSet = new Set((selection()?.nodes || []).map((n) => n.id));
   document.querySelectorAll('#diagram .el.selected').forEach((el) => el.classList.remove('selected'));
@@ -805,12 +671,9 @@ function select(id) {
   extentId = null;
   selectedId = id;
   markSelection();
-  $('#propText').blur();
   renderProps();
-  if (id) $('#props').scrollIntoView({ block: 'nearest' });
 }
 
-/** Shift+click / Shift+arrow: select everything from the selected element to this neighbour. */
 function extendSelection(id) {
   const hit = selectedId && find(selectedId);
   if (!hit || !hit.list.some((n) => n.id === id)) { select(id); return; }
@@ -820,7 +683,6 @@ function extendSelection(id) {
   renderProps();
 }
 
-/** Put nodes after the selected block (or at the end of the diagram) and select them. */
 function placeNode(...nodes) {
   const sel = selection();
   if (sel) sel.list.splice(sel.index + sel.count, 0, ...nodes);
@@ -829,9 +691,9 @@ function placeNode(...nodes) {
   extentId = nodes.length > 1 ? nodes[nodes.length - 1].id : null;
 }
 
-/** Insert a new element after (or with before = true: before) the selection, or at the end,
- *  and open its editor, as the insert commands of the original do. */
+let selectionBeforeInsert = null;
 function insertNode(type, before = false) {
+  selectionBeforeInsert = { selectedId, extentId };
   snapshot();
   const node = createNode(type);
   const sel = selection();
@@ -844,16 +706,13 @@ function insertNode(type, before = false) {
   editText(node.id, true);
 }
 
-/* ---------------- copy & paste ----------------
-   The clipboard holds one element (with everything inside it). It is kept in
-   localStorage so it also works across browser tabs and after a reload. */
+// copy & paste. kept in localStorage so it works across tabs and reloads
 
 const CLIP_KEY = 'structorizer-clipboard';
 let clipboard = null; // JSON of the copied node
 try { clipboard = localStorage.getItem(CLIP_KEY); } catch (e) { /* ignore */ }
 window.addEventListener('storage', (e) => { if (e.key === CLIP_KEY) { clipboard = e.newValue; updateEditActions(); } });
 
-/** Deep copy of a node with fresh ids, so the copy is independent of the original. */
 function cloneNode(node) {
   const copy = JSON.parse(JSON.stringify(node));
   const renew = (n) => { n.id = uid(); childLists(n).forEach((l) => l.forEach(renew)); };
@@ -891,7 +750,6 @@ function duplicateSelected() {
   commit();
 }
 
-/** Enable / disable the edit commands that need a selection or a clipboard. */
 function updateEditActions() {
   const sel = !!(project && selectedId && find(selectedId));
   document.querySelectorAll('[data-action="copy"], [data-action="cut"], [data-action="duplicate"], [data-action="delete"]')
@@ -914,8 +772,7 @@ $('#diagram').addEventListener('click', (e) => {
   if (el && e.shiftKey && selectedId) extendSelection(el.dataset.id);
   else select(el ? el.dataset.id : null);
 });
-/* Keyboard as in the original: ↑ / ↓ previous / next element, ← the enclosing one,
-   → the first one inside, Shift+↑ / ↓ extends the selection within the branch. */
+// ↑/↓ previous/next, ← parent, → first child, Shift+↑/↓ extends within the branch
 function navigate(key, extend) {
   const all = [...document.querySelectorAll('#diagram .el')];
   if (!all.length) return;
@@ -942,7 +799,6 @@ function editSelected() {
   if (selectedId) editText(selectedId);
 }
 
-/** Open every collapsed element of the diagram. */
 function expandAll() {
   const nodes = [];
   walkNodes(diagram().body, (n) => { if (n.collapsed) nodes.push(n); });
@@ -954,15 +810,25 @@ function expandAll() {
 
 $('#diagram').addEventListener('dblclick', (e) => {
   const el = e.target.closest('.el');
+  const empty = e.target.closest('.seq.empty');
+  if (empty && (!el || el.contains(empty))) { // empty branch: add a new instruction
+    const target = targetOf.get(empty);
+    if (!target) return;
+    snapshot();
+    const node = createNode('instruction');
+    target.list.splice(0, 0, node);
+    selectedId = node.id;
+    extentId = null;
+    commit();
+    editText(node.id, true);
+    return;
+  }
   if (!el) return;
   select(el.dataset.id);
   editSelected();
 });
 
-/* ---------------- element editor ----------------
-   As in the original Structorizer: double click or Enter opens a dialog with the text,
-   the comment and the options (For loops with separate fields, Case with its branch labels).
-   A new element opens the dialog right away; Cancel then removes it again. */
+// element editor. a new element opens it right away and is removed again on Cancel
 
 const MULTILINE = new Set(['instruction', 'call']); // Enter adds a line; elsewhere Enter saves
 const FOR_WORDS = { de: ['bis', 'schritt'], en: ['to', 'step'], fr: ['à', 'pas'], it: ['a', 'passo'] };
@@ -979,16 +845,16 @@ function editText(id, isNew = false) {
   const node = hit.node;
   const dlg = $('#editDialog');
   const ta = $('#editText');
-  $('#editTitle').textContent = tr(`el.${node.type}.name`);
+  $('#editTitle').textContent = tr(isNew ? 'edit.titleNew' : 'edit.titleEdit', { el: tr(`el.${node.type}.name`) });
   $('#editLabel').textContent = tr(`field.${node.type}`);
-  // a new element starts empty (its default text is shown as a hint), like in the original
+  // new elements start empty, default text only as placeholder
   const blank = node.auto && node.type !== 'for';
   ta.value = blank ? '' : node.text;
   ta.placeholder = blank ? node.text : '';
   ta.rows = MULTILINE.has(node.type) ? 4 : 2;
   ta.dataset.multiline = MULTILINE.has(node.type);
 
-  // For: counter, start, end, step kept in step with the text
+  // For: fields kept in sync with the text
   const isFor = node.type === 'for';
   $('#editFor').hidden = !isFor;
   const fields = ['#forVar', '#forFrom', '#forTo', '#forStep'].map((q) => $(q));
@@ -1016,23 +882,31 @@ function editText(id, isNew = false) {
   $('#editComment').value = node.comment || '';
   $('#editDisabled').checked = !!node.disabled;
   $('#editBreakpoint').checked = !!node.breakpoint;
+  const hasBody = childLists(node).length > 0;
+  $('#editCollapsedBox').hidden = !hasBody;
+  $('#editCollapsed').checked = !!node.collapsed;
+  let color = node.color || '';
+  const colorRow = $('#editColors');
+  colorRow.setAttribute('aria-label', tr('opt.color'));
+  const paintColors = () => colorRow.replaceChildren(...colorSwatches(color, (c) => { color = c; paintColors(); }));
+  paintColors();
 
   dlg.returnValue = '';
   dlg.showModal();
   ta.focus();
   ta.select();
-  dlg.addEventListener('close', () => {
+  dlg.addEventListener('close', async () => {
     if (dlg.returnValue !== 'ok') {
-      if (isNew) { // cancelled: the new element is not inserted
+      if (isNew) { // cancelled: drop the new element
         project = JSON.parse(past.pop());
         localizeProject(project);
-        selectedId = null;
-        extentId = null;
+        ({ selectedId, extentId } = selectionBeforeInsert || { selectedId: null, extentId: null });
+        if (selectedId && !find(selectedId)) { selectedId = null; extentId = null; }
         commit();
       }
       return;
     }
-    if (!isNew) snapshot();
+    const before = JSON.stringify(project);
     const text = ta.value.replace(/\s+$/, '');
     if (text || !node.auto) {
       if (text !== node.text) { node.text = text; node.auto = false; }
@@ -1041,12 +915,22 @@ function editText(id, isNew = false) {
     if (comment) node.comment = comment; else delete node.comment;
     if ($('#editDisabled').checked) node.disabled = true; else delete node.disabled;
     if ($('#editBreakpoint').checked) node.breakpoint = true; else delete node.breakpoint;
+    if (hasBody && $('#editCollapsed').checked) node.collapsed = true; else delete node.collapsed;
+    if (color) node.color = color; else delete node.color;
     if (isCase) {
       const labels = $('#caseLabels').value.split('\n').map((l) => l.trim()).filter(Boolean);
       const def = node.cases[node.cases.length - 1];
       const old = node.cases.slice(0, -1);
-      node.cases = [...labels.map((label, i) => (old[i] ? { ...old[i], label, auto: false } : { label, body: [] })), def];
-      while (node.cases.length < 2) node.cases.unshift({ label: '1', body: [] });
+      // a branch keeps its content under the same label; renamed labels take the remaining branches in order
+      const free = old.filter((c) => !labels.includes(c.label));
+      const next = labels.map((label) => old.find((c) => c.label === label) || (free.length ? { ...free.shift(), label, auto: false } : { label, body: [] }));
+      if (free.some((c) => c.body.length)) {
+        const lost = free.filter((c) => c.body.length);
+        const n = lost.reduce((sum, c) => sum + c.body.length, 0);
+        if (!await ask(tr('case.removeAsk', { label: lost.map((c) => c.label).join(', '), n }), null, tr('common.remove'))) next.push(...lost);
+      }
+      node.cases = [...next, def];
+      while (node.cases.length < 2) node.cases.unshift({ label: String(node.cases.length), body: [] });
       const dl = $('#caseDefault').value.trim();
       if (dl && dl !== def.label) { def.label = dl; def.auto = false; }
     }
@@ -1055,34 +939,32 @@ function editText(id, isNew = false) {
       while (node.threads.length < n) node.threads.push([]);
       if (node.threads.length > n) node.threads.length = n;
     }
+    if (!isNew && JSON.stringify(project) !== before) {
+      past.push(before);
+      if (past.length > 100) past.shift();
+      future = [];
+    }
     commit();
   }, { once: true });
 }
 
 $('#editText').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.target.dataset.multiline !== 'true') && !e.shiftKey) {
+  if (e.isComposing) return;
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey || e.target.dataset.multiline !== 'true')) {
     e.preventDefault();
-    e.stopPropagation(); // the diagram's own Enter (edit) must not see it
+    e.stopPropagation(); // don't trigger the diagram's Enter
     $('#editDialog').close('ok');
   }
 });
 
-// Touch: the sidebar field only shows the text; tapping it opens the dialog
-if (IS_TOUCH) {
-  $('#propText').readOnly = true;
-  $('#propText').addEventListener('click', () => editText(selectedId));
-}
 $('#canvas').addEventListener('click', (e) => { if (e.target.id === 'canvas') select(null); });
-$('#deleteBtn').onclick = deleteSelected;
 
-/* Move a whole subtree to a boundary between siblings. Index refers to the
-   destination before removal, including for a move within the same list. */
+// index is the destination before removal, also within the same list
 function canMove(src, list, index) {
   if (!src || src.nodes.some((n) => containsList(n, list))) return false;
   return src.list !== list || index < src.index || index > src.index + src.count;
 }
 
-/** src: a block as returned by selection() / blockOf() */
 function moveBlock(src, list, index) {
   if (!canMove(src, list, index)) return;
   snapshot();
@@ -1102,25 +984,21 @@ function nudge(direction) {
   if (to < 0 || to > src.list.length) return;
   moveBlock(src, src.list, to);
 }
-$('#moveUp').onclick = () => nudge(-1);
-$('#moveDown').onclick = () => nudge(1);
 
+// "Move …" in the context menu, mostly for touch. Esc cancels
+let movePicking = false;
 function closeMovePicker() {
-  const button = $('#movePick');
-  if (button.getAttribute('aria-pressed') !== 'true') return;
-  button.setAttribute('aria-pressed', 'false');
-  button.textContent = tr('move.pick');
+  if (!movePicking) return;
+  movePicking = false;
   document.querySelectorAll('#diagram .move-slot').forEach(slot => slot.remove());
   layoutDecisions();
 }
 
-$('#movePick').onclick = () => {
-  const button = $('#movePick');
-  if (button.getAttribute('aria-pressed') === 'true') { closeMovePicker(); return; }
+function startMovePicker() {
+  closeMovePicker();
   const src = selection();
   if (!src) return;
-  button.setAttribute('aria-pressed', 'true');
-  button.textContent = tr('common.cancel');
+  movePicking = true;
   for (const seq of document.querySelectorAll('#diagram .seq')) {
     const { list } = targetOf.get(seq);
     const siblings = [...seq.children];
@@ -1132,7 +1010,6 @@ $('#movePick').onclick = () => {
       slot.onclick = event => {
         event.stopPropagation();
         moveBlock(src, list, index);
-        $('#movePick').focus({ preventScroll: true });
       };
       seq.insertBefore(slot, siblings[index] || null);
     }
@@ -1141,9 +1018,166 @@ $('#movePick').onclick = () => {
   const first = $('#diagram .move-slot');
   if (first) first.focus({ preventScroll: true });
   else closeMovePicker();
-};
+}
 
-/* ---------------- drag & drop ---------------- */
+// context menu (right click / long press)
+
+function focusSelected() {
+  document.querySelector(`#diagram .el[data-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('#canvas').focus?.({ preventScroll: true });
+}
+
+function toggleOption(key) {
+  const sel = selection();
+  if (!sel) return;
+  const nodes = key === 'collapsed' ? sel.nodes.filter((n) => childLists(n).length) : sel.nodes;
+  setOption(key, !nodes.every((n) => n[key]));
+}
+
+const INSERT_TYPES = ['instruction', 'if', 'switch', 'for', 'while', 'dowhile', 'forever', 'call', 'jump', 'parallel', 'try'];
+const INSERT_KEYS = { instruction: 'F5', if: 'F6', for: 'F7', while: 'F8', dowhile: 'F9', switch: 'F10', call: 'F11', jump: 'F12', try: 'Ctrl+F5', parallel: 'Ctrl+F6', forever: 'Ctrl+F7' };
+
+// submenus are fixed so the main menu may scroll; keep them inside the window
+function placeSub(wrap) {
+  if (matchMedia('(pointer: coarse)').matches) return;
+  const list = wrap.querySelector('.ctx-list');
+  const r = wrap.getBoundingClientRect();
+  const w = list.offsetWidth || 240;
+  const h = list.offsetHeight || 380;
+  const right = r.right + 4 + w <= innerWidth - 8;
+  list.style.left = `${right ? r.right + 4 : Math.max(8, r.left - w - 4)}px`;
+  list.style.top = `${Math.max(8, Math.min(r.top - 6, innerHeight - h - 8))}px`;
+}
+
+function closeContextMenu() {
+  const menu = $('#ctxMenu');
+  if (menu.hidden) return;
+  menu.hidden = true;
+  menu.replaceChildren();
+}
+
+function openContextMenu(x, y, byKeyboard = false) {
+  const sel = selection();
+  if (!sel || (runner && !runner.done)) return;
+  closeMovePicker();
+  const menu = $('#ctxMenu');
+  menu.replaceChildren();
+  const nodes = sel.nodes;
+  const all = (key) => (key === 'collapsed' ? nodes.filter((n) => childLists(n).length) : nodes).every((n) => n[key]);
+  const item = (label, run, { key = '', disabled = false, checked = null } = {}) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', checked === null ? 'menuitem' : 'menuitemcheckbox');
+    if (checked !== null) b.setAttribute('aria-checked', String(checked));
+    b.disabled = disabled;
+    b.innerHTML = '<span class="ctx-check" aria-hidden="true"></span><span class="ctx-label"></span><kbd></kbd>';
+    b.querySelector('.ctx-label').textContent = label;
+    b.querySelector('kbd').textContent = key;
+    b.onclick = (e) => { e.stopPropagation(); closeContextMenu(); run(); };
+    return b;
+  };
+  const sep = () => document.createElement('hr');
+  const submenu = (label, before) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctx-sub';
+    const head = item(label, () => {});
+    head.setAttribute('aria-haspopup', 'menu');
+    head.querySelector('kbd').remove();
+    head.insertAdjacentHTML('beforeend', '<span class="ctx-arrow" aria-hidden="true">›</span>');
+    head.onclick = (e) => {
+      e.stopPropagation();
+      menu.querySelectorAll('.ctx-sub.open').forEach((o) => { if (o !== wrap) o.classList.remove('open'); });
+      wrap.classList.toggle('open');
+      placeSub(wrap);
+      if (wrap.classList.contains('open')) list.scrollIntoView({ block: 'nearest' });
+    };
+    wrap.addEventListener('mouseenter', () => placeSub(wrap));
+    const list = document.createElement('div');
+    list.className = 'ctx-list';
+    list.setAttribute('role', 'menu');
+    INSERT_TYPES.forEach((t) => list.append(item(tr(`el.${t}.name`), () => insertNode(t, before), { key: (before ? 'Shift+' : '') + INSERT_KEYS[t] })));
+    wrap.append(head, list);
+    return wrap;
+  };
+  const hasBody = nodes.some((n) => childLists(n).length);
+  const first = sel.index === 0;
+  const last = sel.index + sel.count === sel.list.length;
+  menu.append(
+    item(tr('action.cut'), cutSelected, { key: 'Ctrl+X' }),
+    item(tr('action.copy'), copySelected, { key: 'Ctrl+C' }),
+    item(tr('action.paste'), pasteClipboard, { key: 'Ctrl+V', disabled: !clipboard }),
+    item(tr('action.duplicate'), duplicateSelected, { key: 'Ctrl+D' }),
+    sep(),
+    submenu(tr('ctx.addBefore'), true),
+    submenu(tr('ctx.addAfter'), false),
+    sep(),
+    item(tr('ctx.edit'), editSelected, { key: 'Enter', disabled: sel.count > 1 }),
+    item(tr('action.delete'), deleteSelected, { key: tr('key.delete') }),
+    sep(),
+    item(tr('move.up').replace(/\s*\(.*\)$/, ''), () => nudge(-1), { key: 'Ctrl+↑', disabled: first }),
+    item(tr('move.down').replace(/\s*\(.*\)$/, ''), () => nudge(1), { key: 'Ctrl+↓', disabled: last }),
+    item(tr('ctx.move'), startMovePicker),
+    sep(),
+  );
+  if (hasBody) menu.append(item(tr(all('collapsed') ? 'ctx.expand' : 'ctx.collapse'), () => toggleOption('collapsed'), { key: all('collapsed') ? 'Num +' : 'Num −' }));
+  menu.append(
+    item(tr('opt.disabled'), () => toggleOption('disabled'), { key: 'Ctrl+7', checked: all('disabled') }),
+    item(tr('opt.breakpoint'), () => toggleOption('breakpoint'), { key: 'Ctrl+Shift+B', checked: all('breakpoint') }),
+    sep(),
+  );
+  const colors = document.createElement('div');
+  colors.className = 'opt-colors ctx-colors';
+  colors.setAttribute('role', 'radiogroup');
+  colors.setAttribute('aria-label', tr('opt.color'));
+  const current = nodes.every((n) => (n.color || '') === (nodes[0].color || '')) ? nodes[0].color : null;
+  colors.append(...colorSwatches(current, (c) => { closeContextMenu(); setOption('color', c || undefined); }));
+  menu.append(colors);
+
+  menu.hidden = false;
+  const place = () => { // offset sizes: the opening animation must not affect the measurement
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    menu.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, innerHeight - h - 8))}px`;
+  };
+  place();
+  requestAnimationFrame(place);
+  if (byKeyboard) menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+  else menu.focus({ preventScroll: true });
+}
+
+$('#diagram').addEventListener('contextmenu', (e) => {
+  const el = e.target.closest('.el');
+  if (!el) return;
+  e.preventDefault();
+  if (!selectedSet.has(el.dataset.id)) select(el.dataset.id);
+  openContextMenu(e.clientX, e.clientY);
+});
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctxMenu')) closeContextMenu(); }, true);
+addEventListener('resize', closeContextMenu);
+$('#canvas').addEventListener('scroll', closeContextMenu);
+$('#ctxMenu').addEventListener('keydown', (e) => {
+  const items = [...$('#ctxMenu').querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent);
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeContextMenu(); focusSelected(); return; }
+  if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Enter', ' ', 'Tab'].includes(e.key)) { e.stopPropagation(); closeContextMenu(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); e.stopPropagation();
+    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+  } else if (e.key === 'ArrowRight' && document.activeElement?.getAttribute('aria-haspopup')) {
+    e.preventDefault(); e.stopPropagation();
+    const sub = document.activeElement.parentElement;
+    sub.classList.add('open');
+    sub.querySelector('.ctx-list button')?.focus();
+  } else if (e.key === 'ArrowLeft' && document.activeElement?.closest('.ctx-list')) {
+    e.preventDefault(); e.stopPropagation();
+    const sub = document.activeElement.closest('.ctx-sub');
+    sub.classList.remove('open');
+    sub.querySelector('button').focus();
+  }
+});
+
+// drag & drop
 
 let dragData = null;      // { type } for new elements or { id } for moves
 let dropTarget = null;    // { list, index }
@@ -1158,7 +1192,7 @@ document.querySelectorAll('.tool').forEach((tool) => {
     e.dataTransfer.effectAllowed = 'copy';
     document.body.classList.add('dragging');
   });
-  // click: insert after the selected element (Shift: before) and edit it, as in the original
+  // click: insert after the selection (Shift: before) and edit
   tool.addEventListener('click', (e) => insertNode(tool.dataset.type, e.shiftKey));
   tool.addEventListener('contextmenu', (e) => { e.preventDefault(); showElementInfo(tool.dataset.type); });
 });
@@ -1185,20 +1219,17 @@ function clearIndicator() {
   indicator = null;
 }
 
-/** The rendered sequence of a list (a branch, a loop body, the diagram itself). */
 function seqOf(list) {
   return [...document.querySelectorAll('#diagram .seq')].find((q) => targetOf.get(q)?.list === list);
 }
 
-/** Column (branch / thread) of a row of columns under the pointer. */
 function columnAt(row, x) {
   const seqs = [...row.querySelectorAll(':scope > .seq')];
   return seqs.find((q) => x < q.getBoundingClientRect().right) || seqs[seqs.length - 1];
 }
 
-/** Where a drop on a part of a structured element (head, bar, foot) lands, like in the original:
- *  the upper half of a part means before the element, the lower half of a head means inside at
- *  the top of the (pointed at) branch; the upper half of a foot means at the end of the last branch. */
+/* drop on a head, bar or foot: upper half = before the element, lower half of a head = top of
+   the branch under the pointer, upper half of a foot = end of the last branch */
 function dropOnPart(el, part, x, y) {
   const t = targetOf.get(el);
   const r = part.getBoundingClientRect();
@@ -1227,12 +1258,11 @@ function dropOnPart(el, part, x, y) {
   return upper ? before : after;
 }
 
-/** Work out where the dragged item would land for the element under the pointer.
- *  Shows the insertion marker and returns true when dropping there is allowed. */
+// shows the marker, returns false if the drop is not allowed
 function updateDrop(under, clientX, clientY) {
   if (!dragData) return false;
   const empty = under.closest('.seq.empty');
-  // Unoccupied space at the bottom of any sequence appends inside that branch.
+  // free space below a sequence appends to it
   const end = !empty && under.matches('.seq') ? under : null;
   const el = !end && !empty && under.closest('.el');
   let target = null;
@@ -1257,7 +1287,7 @@ function updateDrop(under, clientX, clientY) {
     }
   }
   dropTarget = target;
-  // marker: the empty branch lights up, otherwise a bar above / below the neighbouring element
+  // empty branch lights up, otherwise a bar above / below the neighbour
   const seq = seqOf(target.list);
   const items = seq ? [...seq.children].filter((c) => c.classList.contains('el')) : [];
   let mark = seq;
@@ -1312,11 +1342,8 @@ function endDrag() {
 }
 document.addEventListener('dragend', endDrag);
 
-/* ---------------- touch: drag & drop and double tap (iPad, phones) ----------------
-   Native HTML drag & drop is unreliable with fingers, so touches are handled here:
-   - diagram elements: press and hold briefly, then drag
-   - palette elements: hold, or slide sideways towards the diagram (vertical = scroll)
-   A floating copy follows the finger; the drop logic is shared with the mouse. */
+// touch. native drag & drop is unreliable with fingers: hold to drag, palette items
+// can also be slid sideways (vertical = scroll). drop logic is shared with the mouse
 
 const LONG_PRESS = 300; // ms
 let touch = null; // { data, source, slide, x0, y0, x, y, timer, started, ghost }
@@ -1325,7 +1352,7 @@ function touchPick(e, data, source, slide) {
   if (e.touches.length !== 1 || touch) return;
   const t = e.touches[0];
   touch = { data, source, slide, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, started: false };
-  // stop iOS from starting its own drag on the same press
+  // otherwise iOS starts its own drag
   touch.wasDraggable = source.draggable;
   source.draggable = false;
   touch.timer = setTimeout(beginTouchDrag, LONG_PRESS);
@@ -1354,7 +1381,7 @@ function beginTouchDrag() {
 
 function moveTouchDrag() {
   const { x, y, ghost } = touch;
-  // above the finger, so the finger doesn't hide it
+  // above the finger so it stays visible
   ghost.style.left = `${x - 24}px`;
   ghost.style.top = `${y - ghost.offsetHeight - 18}px`;
   const under = document.elementFromPoint(x, y);
@@ -1362,7 +1389,6 @@ function moveTouchDrag() {
   else { clearIndicator(); dropTarget = null; }
 }
 
-/** Scroll the canvas while the finger rests near its edge. */
 function autoScroll() {
   if (!touch?.started) return;
   const c = $('#canvas');
@@ -1413,8 +1439,15 @@ document.addEventListener('touchmove', (e) => {
 document.addEventListener('touchend', (e) => {
   if (!touch) return;
   const started = touch.started;
+  const still = started && touch.data.id && Math.hypot(touch.x - touch.x0, touch.y - touch.y0) < 10;
+  const at = { x: touch.x, y: touch.y, id: touch.data.id };
   releaseTouch();
-  if (started) {
+  if (still) { // long press = right click
+    e.preventDefault();
+    endDrag();
+    if (!selectedSet.has(at.id)) select(at.id);
+    openContextMenu(at.x, at.y);
+  } else if (started) {
     e.preventDefault(); // no click after a drag
     performDrop();
   }
@@ -1425,16 +1458,15 @@ document.addEventListener('touchcancel', () => {
   releaseTouch();
 });
 
-// iOS Safari only shows :active (the tap feedback in style.css) when a touch listener exists
+// iOS Safari only applies :active when a touch listener exists
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-// No long-press menu / text magnifier on elements that can be dragged
+// no long-press callout / magnifier on draggables
 document.addEventListener('contextmenu', (e) => {
-  if (e.target.closest?.('#diagram .el, .tool')) e.preventDefault();
+  if (e.target.closest?.('.tool')) e.preventDefault();
 });
 
-/* Double tap acts as double click (edit element text, rename tab). It is dispatched
-   right in touchend so the on-screen keyboard can open for the focused field. */
+// double tap = double click, dispatched in touchend so the keyboard can open
 let lastTap = null;
 let syntheticDblAt = 0;
 document.addEventListener('touchend', (e) => {
@@ -1445,25 +1477,24 @@ document.addEventListener('touchend', (e) => {
       && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
     lastTap = null;
     if (!e.target.closest('#diagram, .tab-name, .struct')) return;
-    e.preventDefault(); // keep the focus where the double click puts it
+    e.preventDefault(); // keep the focus from the double click
     syntheticDblAt = now;
     e.target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
   } else {
     lastTap = { target: e.target, time: now, x: t.clientX, y: t.clientY };
   }
 }, { passive: false });
-// If the browser also sends its own double click, handle it only once
+// skip the browser's own dblclick if we already sent one
 document.addEventListener('dblclick', (e) => {
   if (e.isTrusted && Date.now() - syntheticDblAt < 800) e.stopImmediatePropagation();
 }, true);
 
-/* ---------------- code export (generators in codegen.js) ---------------- */
+// code export, see codegen.js
 
 function showCode() {
   const body = document.createElement('div');
   const tabs = document.createElement('div');
   tabs.className = 'code-tabs';
-  // code block with the copy button in its top right corner
   const box = document.createElement('div');
   box.className = 'code-box';
   const pre = document.createElement('pre');
@@ -1495,7 +1526,7 @@ function showCode() {
   openInfo(tr('action.code'), body);
 }
 
-/* ---------------- files & image ---------------- */
+// files & image
 
 function download(blob, filename) {
   const file = new File([blob], filename, { type: blob.type });
@@ -1535,7 +1566,7 @@ $('#fileInput').addEventListener('change', async (e) => {
   }
 });
 
-/* ---------------- dialogs ---------------- */
+// dialogs
 
 function openInfo(title, content) {
   $('#infoTitle').textContent = title;
@@ -1563,7 +1594,7 @@ function showElementInfo(type) {
 
 function showHelp() {
   const div = document.createElement('div');
-  const keys = ['drag', 'insert', 'select', 'move', 'nav', 'keys', 'copy', 'run', 'tabs', 'save', 'nsd'];
+  const keys = ['edit', 'drag', 'insert', 'select', 'move', 'nav', 'keys', 'copy', 'run', 'tabs', 'save', 'nsd'];
   if (IS_TOUCH) keys.splice(3, 0, 'touch');
   const items = keys.map((k) => `<li>${tr(`help.${k}`)}</li>`).join('');
   div.innerHTML = `
@@ -1572,7 +1603,6 @@ function showHelp() {
   openInfo(tr('help.title'), div);
 }
 
-/** About: what the app is, what it can do, and the legal notice. */
 function showAbout() {
   const div = document.createElement('div');
   div.className = 'about';
@@ -1591,7 +1621,7 @@ function showAbout() {
   openInfo(tr('action.about'), div);
 }
 
-/* start dialog */
+// start dialog
 function showStart() {
   let last = null;
   try { last = localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
@@ -1615,11 +1645,11 @@ $('#lastBtn').onclick = () => {
   } catch (e) { message(tr('msg.lastFailed')); }
 };
 $('#startDialog').addEventListener('close', () => {
-  saveLanguage(); // the language shown when starting is the chosen one
+  saveLanguage(); // starting confirms the shown language
   if (!project) newProject();
 });
 
-/* language choice: buttons in the start dialog, dropdown in the menu bar */
+// language: buttons in the start dialog, dropdown in the menu bar
 Object.entries(LANGS).forEach(([code, name]) => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -1637,7 +1667,7 @@ Object.entries(LANGS).forEach(([code, name]) => {
   $('#langItems').append(item);
 });
 
-/* ---------------- menus, tabs & shortcuts ---------------- */
+// menus, tabs & shortcuts
 
 const actions = {
   new: showStart,
@@ -1658,7 +1688,6 @@ const actions = {
   analyse: () => toggleAnalyser(),
   edit: editSelected,
   expandAll,
-  nsd: () => saveNsd(),
 };
 
 document.querySelectorAll('.menu').forEach((menu) => {
@@ -1676,8 +1705,8 @@ document.querySelectorAll('.menu').forEach((menu) => {
   });
 });
 document.addEventListener('click', () => document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open')));
-// Commands that don't change the diagram can be used during a run; anything else ends it first
-const RUN_SAFE_ACTIONS = new Set(['save', 'code', 'image', 'info', 'about', 'copy', 'analyse', 'nsd', 'run']);
+// commands that don't change the diagram work during a run, anything else stops it
+const RUN_SAFE_ACTIONS = new Set(['save', 'code', 'image', 'info', 'about', 'copy', 'analyse', 'run']);
 document.querySelectorAll('[data-action]').forEach((b) => {
   b.onclick = () => {
     if (runner && !runner.done && !RUN_SAFE_ACTIONS.has(b.dataset.action)) stopRun();
@@ -1710,42 +1739,42 @@ $('#collapseBtn').onclick = () => {
   updateSidebarToggle();
 };
 
-// Text selected on the page (e.g. in a dialog) keeps the browser's own copy
+// selected page text keeps the browser's copy
 const hasTextSelection = () => !!window.getSelection()?.toString();
 
 document.addEventListener('keydown', (e) => {
+  if (!$('#ctxMenu').hidden && !e.target.closest?.('#ctxMenu')) closeContextMenu();
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   const dialogOpen = document.querySelector('dialog[open]');
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (project) saveFile(); return; }
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fileInput').click(); return; }
   if (typing || dialogOpen || !project || e.target.closest?.('dialog')) return;
-  if (e.key === 'Escape' && $('#movePick').getAttribute('aria-pressed') === 'true') {
+  if (e.key === 'Escape' && movePicking) {
     closeMovePicker();
-    $('#movePick').focus();
     return;
   }
-  if (selectedId && e.altKey && !mod && !e.shiftKey && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+  if (selectedId && (e.altKey || mod) && !(e.altKey && mod) && !e.shiftKey && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
     e.preventDefault();
     nudge(e.key === 'ArrowUp' ? -1 : 1);
     return;
   }
-  if (runner && !runner.done) { // while running: step, stop – no editing
+  if (runner && !runner.done) { // while running only step / stop
     if (e.key === 'Escape') stopRun();
     else if (e.key === 'F10' || e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); $('#runStep').click(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); stepBack(); }
     return;
   }
-  // finished or failed run: ← goes back to look at earlier steps (no other key is taken over)
+  // finished or failed run: ← steps back, nothing else
   if (runner && e.key === 'ArrowLeft' && !mod && canStepBack()) { e.preventDefault(); stepBack(); return; }
   if (mod && e.key === 'Enter') { e.preventDefault(); startRun(); return; }
   if (e.key === 'F3') { e.preventDefault(); toggleAnalyser(); return; }
   if (e.key === 'F1') { e.preventDefault(); showHelp(); return; }
-  // insert keys of the original: F5 instruction, F6 If, F7 For, F8 While, F9 Repeat, F10 Case,
-  // F11 call, F12 jump; Ctrl+F5 try, Ctrl+F6 parallel, Ctrl+F7 endless loop; Shift: before
+  // F5 instruction, F6 If, F7 For, F8 While, F9 Repeat, F10 Case, F11 call, F12 jump,
+  // Ctrl+F5 try, Ctrl+F6 parallel, Ctrl+F7 endless loop; Shift inserts before
   const insertKey = (mod ? { F5: 'try', F6: 'parallel', F7: 'forever' } : { F5: 'instruction', F6: 'if', F7: 'for', F8: 'while', F9: 'dowhile', F10: 'switch', F11: 'call', F12: 'jump' })[e.key];
   if (insertKey) { e.preventDefault(); insertNode(insertKey, e.shiftKey); return; }
-  // a focused button, link or divider keeps its own keys
+  // focused buttons, links and dividers keep their keys
   const onControl = document.activeElement?.closest?.('button, a, [role=separator], [tabindex]');
   if (!onControl && !mod && !e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
@@ -1753,6 +1782,16 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (!onControl && e.key === 'Enter' && selectedId) { e.preventDefault(); editSelected(); return; }
+  if (selectedId && mod && e.key === '7') { e.preventDefault(); toggleOption('disabled'); return; }
+  if (selectedId && mod && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleOption('breakpoint'); return; }
+  if (selectedId && !mod && e.code === 'NumpadSubtract') { e.preventDefault(); setOption('collapsed', true); return; }
+  if (selectedId && !mod && e.code === 'NumpadAdd') { e.preventDefault(); setOption('collapsed', false); return; }
+  if (e.key === 'ContextMenu' && selectedId) {
+    e.preventDefault();
+    const r = document.querySelector(`#diagram .el[data-id="${selectedId}"]`)?.getBoundingClientRect();
+    if (r) openContextMenu(r.left + 24, r.top + 18, true);
+    return;
+  }
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   else if (mod && e.key.toLowerCase() === 'c' && !hasTextSelection()) { if (copySelected()) e.preventDefault(); }
@@ -1763,24 +1802,22 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') select(null);
 });
 
-/* ---------------- boot ---------------- */
-// iOS zooms into a text field when it gets focus; maximum-scale stops that
-// (pinch-zoom still works – iOS ignores it for the user's own zooming)
+// boot
+// stop iOS zooming into focused fields (pinch zoom still works)
 if (IS_IOS) {
   const vp = document.querySelector('meta[name="viewport"]');
   vp.content += ', maximum-scale=1';
 }
-// Code fields: no auto-capitalising ("While") or autocorrect on iPad
-document.querySelectorAll('#propText, #askInput, #newTitle, #editText').forEach((f) => {
+// no autocapitalise ("While") / autocorrect in code fields
+document.querySelectorAll('#askInput, #newTitle, #editText').forEach((f) => {
   f.setAttribute('autocapitalize', 'off');
   f.setAttribute('autocorrect', 'off');
   f.spellcheck = false;
 });
-// iOS greys out files whose type it doesn't know (.struct), so allow picking any file there
+// iOS greys out unknown types like .struct
 if (IS_IOS) $('#fileInput').removeAttribute('accept');
-// Offline support / installable web app
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
+  navigator.serviceWorker.register('sw.js').catch(() => { /* ignore */ });
 }
 applyLanguage();
 showStart();

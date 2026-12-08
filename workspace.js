@@ -1,7 +1,6 @@
 'use strict';
 
-// html2canvas 1.4 cannot read modern colour syntax (color-mix() computes to color(srgb …)),
-// so every such colour in the export copy is turned into plain rgba() first.
+// html2canvas 1.4 can't parse color(srgb …) (what color-mix() computes to), so convert to rgba()
 const COLOR_PROPS = ['color', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color',
   'border-left-color', 'outline-color', 'text-decoration-color', 'fill', 'stroke'];
 let colorCanvas = null;
@@ -27,7 +26,7 @@ function plainColors(stage) {
   }
 }
 
-// Render an independent copy so changing export settings never disturbs the editor.
+// render a copy so export settings don't touch the editor
 function openImageExport() {
   if (!project) return;
   closeMovePicker();
@@ -75,7 +74,7 @@ function openImageExport() {
           stage.querySelectorAll('.branch-divider').forEach(grip => grip.remove());
           stage.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
           await document.fonts.ready;
-          // Keep the layout width stable as text grows; rows can wrap and gain height.
+          // fixed width, rows can wrap
           stage.style.width = Math.max(640, stage.offsetWidth) + 'px';
           stage.style.fontSize = (parseFloat(getComputedStyle(stage).fontSize) * fontScale) + 'px';
           layoutDecisions(stage);
@@ -89,7 +88,7 @@ function openImageExport() {
           const height = Math.ceil(stage.offsetHeight * scale);
           if (width * height > 268435456 || Math.max(width, height) > 16384) throw new RangeError();
           plainColors(stage);
-          // Embedded SVGs are rendered as standalone images by html2canvas.
+          // html2canvas renders inline SVGs as separate images
           for (const svg of stage.querySelectorAll('svg')) {
             const bounds = svg.getBoundingClientRect();
             svg.setAttribute('width', bounds.width);

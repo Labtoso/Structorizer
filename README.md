@@ -1,22 +1,20 @@
 # Structorizer
 
-Create structograms (Nassi-Shneiderman diagrams) in the browser.
-
-Plain HTML/CSS/JavaScript with no build step: `index.html`, `style.css`, `i18n.js`, `app.js`.
+A browser editor for Nassi-Shneiderman diagrams (structograms). Plain HTML, CSS and JavaScript, no build step.
 
 ## Features
 
-- Drag elements (While, Do-while/Repeat-until, For, Endless loop, If, Switch, Instruction, Function call, Jump, Parallel, Try-Catch) into the diagram, and drag existing ones to move them; Shift+click selects several neighbours
-- Diagrams drawn like classic Nassi-Shneiderman charts (loop shapes, ∅ for empty branches, rounded frame for subroutines)
-- Element options: comment, colour, disable, collapse, breakpoint
-- Analyser (F3): lists likely mistakes such as variables without a value, empty loops or unknown function calls
-- Step-through run with breakpoints (Ctrl+Enter)
-- Open and save `.nsd` files of the original Structorizer
-- Click to select, double-click to edit the text
-- Multiple diagrams per project (tabs), e.g. for functions
-- Undo/redo, autosave to localStorage, download/open project files (`.struct`, JSON)
-- Export as Java/C-style code or Python, and as a PNG image
-- German, English, French and Italian UI: chosen at startup, saved in local browser storage (add languages in `i18n.js`)
+- Drag and drop editor: instruction, If, Case, For, While, Repeat, endless loop, call, jump, parallel, try/catch
+- Several diagrams per project (tabs), e.g. one per function
+- Run a diagram or step through it, with breakpoints, a variable table and output (Ctrl+Enter)
+- Analyser (F3) for likely mistakes such as unset variables, empty loops or unknown calls
+- Element comments, colours, disable, collapse
+- Export as Java or Python code and as an image
+- Open `.nsd` files from the original Structorizer
+- Save and open projects as `.struct` (JSON), autosave in localStorage, undo/redo
+- Light and dark mode, accent colour, several canvas backgrounds
+- German, English, French and Italian (translations in `i18n.js`)
+- Works offline and can be installed as a web app
 
 ## Run locally
 
@@ -29,3 +27,8 @@ Then open http://localhost:8000.
 ## Deploy
 
 GitHub Pages: Settings → Pages → Deploy from branch → `main` / `(root)`.
+
+## Third-party code
+
+- [html2canvas](https://html2canvas.hertzen.com/) (MIT), in `vendor/html2canvas`
+- Fonts Instrument Sans, Bree Serif, Anton and Quicksand (SIL Open Font License 1.1), in `vendor/fonts`

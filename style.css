@@ -1,6 +1,4 @@
-/* =========================================================
-   Design tokens (light / dark)
-   ========================================================= */
+/* design tokens (light / dark) */
 :root {
   --bg: #f4f5f8;
   --surface: #ffffff;
@@ -16,7 +14,7 @@
   --danger-soft: #fdecec;
   --dot: #d6d9e0;
 
-  /* diagram (paper) */
+  /* diagram */
   --paper: #ffffff;
   --line: #1c1f26;
   --slot: #f2f3f8;
@@ -33,7 +31,7 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -6px rgba(16, 24, 40, .12);
   --shadow-lg: 0 24px 60px -12px rgba(16, 24, 40, .28);
 
-  font-family: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-family: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
   color-scheme: light;
 }
@@ -43,15 +41,13 @@ html, body { margin: 0; height: 100%; }
 body {
   display: flex; flex-direction: column; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased;
   height: 100dvh; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
-  /* installed web app: keep clear of the home indicator and rounded corners */
+  /* installed app: clear of the home indicator */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 kbd { font-family: inherit; }
 
-/* =========================================================
-   Top bar
-   ========================================================= */
+/* top bar */
 .menubar {
   display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 12px;
   background: var(--surface); border-bottom: 1px solid var(--border); user-select: none; z-index: 30;
@@ -78,7 +74,7 @@ kbd { font-family: inherit; }
 
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 
-/* language: a menu like the others instead of the browser's own select list */
+/* language menu */
 .lang-menu { margin-left: 3px; }
 .lang-title {
   display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600;
@@ -97,9 +93,7 @@ kbd { font-family: inherit; }
 .menu-items a.menu-link span:last-child { color: var(--muted); }
 @media (hover: hover) { .menu-items a.menu-link:hover { background: var(--hover); } }
 
-/* =========================================================
-   Tabs
-   ========================================================= */
+/* tabs */
 .tabbar {
   display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -125,9 +119,7 @@ kbd { font-family: inherit; }
 }
 @media (hover: hover) { #addTab:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); } }
 
-/* =========================================================
-   Layout + sidebar
-   ========================================================= */
+/* layout + sidebar */
 main { flex: 1; display: flex; min-height: 0; }
 #sidebar {
   width: 236px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px;
@@ -139,7 +131,7 @@ main { flex: 1; display: flex; min-height: 0; }
   margin: 0 -6px; padding: 0 6px 4px; scrollbar-width: thin;
 }
 .palette { flex-shrink: 0; }
-.palette h3, .props h3 {
+.palette h3 {
   margin: 14px 4px 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
 }
 .palette h3:first-child { margin-top: 2px; }
@@ -154,34 +146,7 @@ main { flex: 1; display: flex; min-height: 0; }
   border-radius: 7px; background: var(--surface-2); border: 1px solid var(--border); color: var(--accent);
   box-shadow: var(--shadow-sm);
 }
-
-.props { padding: 4px 10px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
-.props h3 { margin: 8px 0 8px; }
-.props label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-.props textarea, .props input {
-  display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--text); padding: 6px 8px; resize: vertical;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 7px; outline: none;
-}
-.props textarea:focus, .props input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.case-row { display: flex; gap: 4px; margin-bottom: 4px; }
-.case-row input { margin: 0; }
-.case-row button, .props .small {
-  border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: 0 9px;
-}
-.case-row button:disabled { opacity: .4; cursor: default; }
-.props .small { width: 100%; padding: 6px; margin-top: 2px; color: var(--accent-text); font-weight: 500; }
-@media (hover: hover) { .props .small:hover { background: var(--accent-soft); border-color: transparent; } }
-.case-heading { font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
-.case-row:last-of-type input { font-style: italic; }
-.props #deleteBtn { width: 100%; margin-top: 8px; }
-.prop-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 10px; }
-.prop-actions button {
-  display: grid; place-items: center; height: 34px; padding: 0; border: 1px solid var(--border); border-radius: 8px;
-  background: var(--surface); color: var(--muted);
-}
-@media (pointer: coarse) { .prop-actions button { height: 40px; } }
-@media (hover: hover) { .prop-actions button:not(:disabled):hover { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; } }
-.prop-actions button:disabled, .menu-items button:disabled { opacity: .4; cursor: default; }
+.menu-items button:disabled { opacity: .4; cursor: default; }
 .menu-items button:disabled:hover { background: none; }
 
 button.danger {
@@ -202,17 +167,14 @@ body.collapsed .side-scroll { display: none; }
 body.collapsed .collapse { align-self: center; }
 body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 
-/* =========================================================
-   Canvas
-   ========================================================= */
+/* canvas */
 #canvas {
   flex: 1; overflow: auto; padding: 32px;
   background-color: var(--bg);
   background-image: radial-gradient(var(--dot) 1px, transparent 1px);
   background-size: 18px 18px;
 }
-/* The diagram is as wide as the visible canvas (wider, with scrolling, only when its content
-   needs the room) and only as high as its content */
+/* canvas width unless the content needs more, height of the content */
 #diagram {
   display: flex; flex-direction: column; width: max-content; min-width: 100%;
   padding: 24px; color: var(--text);
@@ -221,12 +183,10 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 
 #diagram:empty { display: none; }
 
-/* =========================================================
-   Structogram
-   ========================================================= */
+/* structogram */
 .struct { flex: 1; display: flex; flex-direction: column; border: 1.5px solid var(--line); background: var(--paper); }
 .struct > .title { padding: 8px 26px 10px; font-weight: 700; cursor: text; }
-/* as in the original: a main program is a plain rectangle, a subroutine has rounded corners */
+/* main program: rectangle, subroutine: rounded corners */
 .struct.sub { border-radius: 18px; overflow: hidden; }
 .seq { display: flex; flex-direction: column; background: var(--slot); min-height: 2.6em; transition: background .12s; }
 .seq.empty {
@@ -235,7 +195,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 .struct > .seq {
   margin: 0 26px 26px; border: 1px solid var(--line);
 }
-/* an empty branch shows the empty-set sign */
+/* empty branch: ∅ */
 .seq.empty { align-items: center; justify-content: center; }
 .seq.empty::before { content: '∅'; color: var(--muted); font-size: 1.05em; pointer-events: none; }
 
@@ -247,7 +207,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 
 /* loops */
 .el > .body { margin-left: 26px; border-left: 1px solid var(--line); }
-/* while / for: bar on the left and the head on top (Γ), do-while: left and foot (L), endless: all three (C) */
+/* while / for: Γ, do-while: L, endless: C */
 .el.while > .body, .el.for > .body { border-top: 1px solid var(--line); }
 .el.dowhile > .body { border-bottom: 1px solid var(--line); }
 
@@ -256,22 +216,18 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 .jump-mark { position: absolute; left: 0; top: 0; width: 14px; height: 100%; overflow: visible; }
 .jump-mark path, .par svg path { stroke: var(--line); stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; }
 
-/* parallel: bars with corner diagonals above and below the threads */
+/* parallel */
 .el.parallel > .par { position: relative; min-height: 1.9em; padding: 4px 2.4em; text-align: center; cursor: pointer; }
 .el.parallel > .par.bottom { border-top: 1px solid var(--line); min-height: 1.4em; }
 .par svg { position: absolute; top: 0; width: 1.6em; height: 100%; pointer-events: none; }
 .par svg.l { left: 0; }
 .par svg.r { right: 0; }
-.thread-row { align-items: center; font-size: 13px; }
-.thread-row span { flex: 1; }
-.thread-row small { color: var(--muted); }
-.thread-row button { height: 28px; }
 
 /* call */
 .el.call > .label { margin: 0 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 
 /* if / switch */
-/* the height of an If / Case head is set in layoutDecisions so the condition fits above the diagonals */
+/* head height is set in layoutDecisions */
 .el.if > .head, .el.switch > .head { position: relative; min-height: 3.2em; }
 .head svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .head svg line, .head svg path { stroke: var(--line); stroke-width: 1; fill: none; }
@@ -294,9 +250,9 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 .seq.end-over { background: var(--slot-hover); }
 .el.dragged { opacity: .35; }
 
-/* touch drag: no text selection / callout while holding, floating copy under the finger */
+/* touch drag */
 #diagram .el, .tool { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.tool { touch-action: pan-y; } /* sideways slide picks the element up */
+.tool { touch-action: pan-y; } /* sideways slide picks it up */
 .touch-ghost {
   position: fixed; z-index: 100; pointer-events: none; margin: 0; max-height: 180px; overflow: hidden;
   background: var(--paper); color: var(--text); border: 1.5px solid var(--accent); border-radius: 8px;
@@ -304,9 +260,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 }
 .touch-ghost.tool { background: var(--surface); padding: 8px 12px; }
 
-/* =========================================================
-   Run (step through)
-   ========================================================= */
+/* run (step through) */
 .run-btn {
   margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px;
   border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; font-size: 13px;
@@ -332,8 +286,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 }
 .run-controls button i { font-style: normal; font-size: 11px; }
 .run-controls #runRestart { flex: 0 0 38px; font-size: 16px; }
-/* Not enough room for four labels (the sidebar, half of the bottom panel): Back and Step show
-   only their icons (the tooltip names them), Play keeps its label as long as it fits */
+/* too narrow for four labels: Back and Step show icons only */
 @container (max-width: 330px) {
   #runBack span, #runStep span { display: none; }
   #runBack, #runStep { flex: 0 0 42px; }
@@ -350,31 +303,29 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 .run-status { font-size: 13px; padding: 7px 10px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
 .run-status.done { background: #e7f7ee; color: #1a7f45; }
 .run-status.error { background: var(--danger-soft); color: var(--danger); font-weight: 500; }
-#runVars { width: 100%; border-collapse: collapse; font: 12.5px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace; }
-#runVars caption { caption-side: bottom; text-align: left; color: var(--muted); font: 12.5px "Inter", sans-serif; padding: 4px 0; }
+#runVars { width: 100%; border-collapse: collapse; font: 12.5px/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
+#runVars caption { caption-side: bottom; text-align: left; color: var(--muted); font: 12.5px "Instrument Sans", sans-serif; padding: 4px 0; }
 #runVars td { padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-all; }
 #runVars td:first-child { color: var(--accent-text); width: 40%; }
 #runVars tr.changed td { background: #fff3c4; }
 #runOutput {
   margin: 0; min-height: 80px; max-height: 40vh; overflow: auto; padding: 10px 12px; border-radius: 9px; white-space: pre-wrap;
   background: var(--code-bg); color: var(--code-text); border: 1px solid var(--code-border);
-  font: 12.5px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 .run-hint { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
-.run-hint code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; }
+.run-hint code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11px; }
 
-/* the element that runs next / failed */
+/* next / failed element */
 #diagram .run-current { background: #fff3c4 !important; box-shadow: inset 0 0 0 2px #f5a524; }
 #diagram .run-error { background: var(--danger-soft) !important; box-shadow: inset 0 0 0 2px var(--danger); }
 body.running #diagram, body.running #tabs, body.running #addTab, body.running .side-scroll { pointer-events: none; }
 body.running .side-scroll { opacity: .45; }
 body.running #diagram .el.selected { outline: 0; box-shadow: none; }
 
-
   :root[data-mode="dark"] #diagram .run-current, :root[data-mode="dark"] #runVars tr.changed td { background: #4a3a10 !important; }
   :root[data-mode="dark"] .run-status.done { background: #12321f; color: #5fd08f; }
-/* Narrow windows and portrait iPad: the run panel sits at the bottom (two columns) so the
-   diagram keeps the full width */
+/* narrow windows / portrait iPad: run panel at the bottom */
 @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
   #runPanel {
     position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 42vh; z-index: 35;
@@ -392,21 +343,19 @@ body.running #diagram .el.selected { outline: 0; box-shadow: none; }
   #runPanel > #runVars { grid-area: vars; align-self: start; }
   #runPanel > #runOutput { grid-area: out; max-height: none; }
   #runPanel > .run-hint { display: none; }
-  /* room to scroll the diagram above the panel */
+  /* room to scroll above the panel */
   main:has(#runPanel:not([hidden])) #canvas { padding-bottom: 44vh; }
 }
 @media (max-width: 480px) {
   #runPanel { grid-template-columns: 1fr; grid-template-areas: "head" "ctrl" "speed" "status" "vh" "vars" "oh" "out"; max-height: 55vh; }
 }
-/* Portrait iPad: a bit narrower sidebar, less padding around the diagram */
+/* portrait iPad */
 @media (orientation: portrait) and (max-width: 1100px) {
   #sidebar { width: 204px; }
   #canvas { padding: 16px; }
 }
 
-/* =========================================================
-   Dialogs
-   ========================================================= */
+/* dialogs */
 dialog {
   border: 1px solid var(--border); border-radius: 16px; padding: 24px; color: var(--text);
   background: var(--surface); box-shadow: var(--shadow-lg);
@@ -453,14 +402,11 @@ dialog::backdrop { background: rgba(15, 17, 21, .35); backdrop-filter: blur(4px)
 #editDialog h4 { margin: 0 0 4px; font-size: 16px; }
 #editDialog label { display: block; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
 #editDialog textarea {
-  display: block; width: 100%; padding: 12px; font: 16px/1.5 "JetBrains Mono", ui-monospace, Menlo, monospace; color: var(--text);
+  display: block; width: 100%; padding: 12px; font: 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; color: var(--text);
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; outline: none; resize: vertical;
 }
 #editDialog textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 #editDialog .ask-actions button { min-width: 96px; padding: 10px 16px; }
-/* touch: the sidebar field just shows the text, tapping it opens the dialog */
-.props textarea[readonly] { cursor: pointer; }
-
 
 dialog.info { width: min(660px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
 dialog.info header {
@@ -479,7 +425,7 @@ dialog.info .close {
 .menu-items kbd { border: 0; background: none; padding: 0; }
 #infoBody pre {
   background: var(--code-bg); color: var(--code-text); border: 1px solid var(--code-border); padding: 14px 16px; overflow: auto; margin: 10px 0 0; border-radius: 10px; max-height: 58vh;
-  font: 13px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font: 13px/1.6 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
 }
 #infoBody .hint { color: var(--muted); font-size: 13px; }
 .sample-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
@@ -507,7 +453,7 @@ dialog.info .close {
 }
 @media (hover: hover) { .code-box .copy-btn:hover { background: var(--hover); color: var(--text); } }
 
-/* Short windows: compact palette so all elements stay reachable */
+/* short windows: compact palette */
 @media (max-height: 640px) {
   #sidebar { padding-top: 8px; padding-bottom: 6px; gap: 4px; }
   .palette h3 { margin: 8px 4px 3px; }
@@ -519,9 +465,7 @@ dialog.info .close {
   .palette h3 { display: none; }
 }
 
-/* =========================================================
-   Small screens
-   ========================================================= */
+/* small screens */
 @media (max-width: 640px) {
   .brand { margin-right: 6px; font-size: 0; gap: 0; }
   #sidebar { width: 184px; padding: 8px; }
@@ -531,20 +475,14 @@ dialog.info .close {
   #diagram { padding: 12px; }
 }
 
-/* =========================================================
-   Touch screens (iPad): bigger targets, no zoom when typing
-   Hover effects only apply with a mouse/trackpad (@media (hover: hover)),
-   otherwise they stay stuck after a tap. Touch gets a short press feedback.
-   ========================================================= */
-/* iOS zooms into fields with text smaller than 16px – on any iOS device, also with a trackpad */
+/* touch: bigger targets, no zoom when typing. hover styles only under (hover: hover),
+   otherwise they stick after a tap */
+/* iOS zooms into fields under 16px, trackpad or not */
 @supports (-webkit-touch-callout: none) {
   input, textarea, select { font-size: max(16px, 1em) !important; }
 }
 @media (hover: none) {
-  .menu-items button:not(:disabled):active, .tool:active, .tab:active, .collapse:active, .lang-title:active,
-  .props .small:active, .prop-actions button:not(:disabled):active, .run-controls button:not(:disabled):active,
-  #startDialog button:not(:disabled):active, .ask-actions button:active, dialog.info .close:active,
-  #runPanel .close:active, .code-tabs button:active { background: var(--hover); }
+  .menu-items button:not(:disabled):active, .tool:active, .tab:active, .collapse:active, .lang-title:active, .run-controls button:not(:disabled):active, #startDialog button:not(:disabled):active, .ask-actions button:active, dialog.info .close:active, #runPanel .close:active, .code-tabs button:active { background: var(--hover); }
   #addTab:active, .run-btn:active { background: var(--accent-soft); }
   .tab .x:active, button.danger:not(:disabled):active { background: var(--danger-soft); color: var(--danger); }
   .code-box .copy-btn:active { background: var(--hover); }
@@ -561,15 +499,12 @@ dialog.info .close {
   .tab-name { padding: 9px 14px; }
   .tab .x { width: 30px; height: 30px; }
   #addTab { width: 38px; height: 38px; }
-  .case-row button { min-width: 40px; }
   .collapse { height: 44px; }
-  /* iOS zooms into fields with text smaller than 16px */
-  .props textarea, .props input, #startDialog input, #askDialog input { font-size: 16px; }
+  #startDialog input, #askDialog input { font-size: 16px; }
   .label { min-height: 2.8em; }
 }
 
-/* Code font: show "<=", "!=", "->" as typed, not as ligature symbols (≤, ≠, →).
-   Last in the file: the "font" shorthand on code blocks above would switch ligatures back on. */
+/* no ligatures in code ("<=" stays "<="). keep last, the "font" shorthand above resets it */
 pre, code, textarea, #runVars, #infoBody pre, #runOutput, #editDialog textarea {
   font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
 }
@@ -602,10 +537,8 @@ body.collapsed #sidebarGrip { display: none; }
 .export-stage .head .branch { font-size: .84em; }
 .export-stage .struct > .title { background: var(--slot); }
 .export-stage .seq.empty { background-image: none; }
-.move-controls { display: grid; grid-template-columns: auto 1fr auto; gap: 4px; margin-top: 10px; }
-.move-controls button, .move-slot { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent-text); padding: 7px; }
-.move-controls button:disabled { opacity: .4; cursor: default; }
-.move-controls button[aria-pressed=true], .move-slot { background: var(--accent-soft); }
+.move-slot { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent-text); padding: 7px; }
+.move-slot { background: var(--accent-soft); }
 .move-slot { margin: 3px; padding: 3px 7px; min-height: 28px; border: 1px dashed var(--accent); font-size: .9rem; font-weight: 600; line-height: 1.2; }
 .move-slot:hover, .move-slot:focus-visible { background: var(--accent); color: white; }
 .seq.end-over { box-shadow: inset 0 -4px 0 var(--accent); }
@@ -621,13 +554,11 @@ body.collapsed #sidebarGrip { display: none; }
   width: 3px; background: var(--accent); border-radius: 2px;
 }
 
-/* =========================================================
-   Endless loop, try-catch, element options, Analyser
-   ========================================================= */
+/* endless loop, try-catch, element options, Analyser */
 .el.forever > .body { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .el.forever > .head { min-height: 1.6em; padding-top: 4px; padding-bottom: 4px; }
 .el.forever > .foot { min-height: 1.4em; padding: 0; cursor: pointer; }
-/* try: the three parts are boxes inset on both sides, "catch" gets a small arrow mark */
+/* try */
 .el.try > .body { margin: 0 26px; border: 1px solid var(--line); }
 .el.try > .kw { font-weight: 600; min-height: 1.8em; padding-top: 4px; padding-bottom: 4px; cursor: pointer; }
 .el.try > .mid { position: relative; padding-left: 30px; }
@@ -638,7 +569,7 @@ body.collapsed #sidebarGrip { display: none; }
 .el.try > .foot { min-height: 1.4em; padding: 0; cursor: pointer; }
 .el.collapsed > .head { cursor: pointer; font-style: italic; border-left: 6px double var(--line); }
 
-/* colour: a tint over the paper, so it works in light and dark themes */
+/* colour as a tint so it works in dark mode too */
 .el[data-color] { background: color-mix(in srgb, var(--el-color) 42%, var(--paper)); }
 .el.disabled { opacity: .45; }
 .el.disabled > .label, .el.disabled > .head { text-decoration: line-through; text-decoration-color: var(--muted); }
@@ -650,11 +581,7 @@ body.collapsed #sidebarGrip { display: none; }
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--danger); z-index: 1; pointer-events: none;
 }
 .export-stage .el.has-comment::after, .export-stage .el.breakpoint::before { display: none; }
-
-.el-options { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
 .opt-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 8px; }
-.props .opt-checks label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text); cursor: pointer; }
-.props .opt-checks input { display: inline-block; width: auto; margin: 0; accent-color: var(--accent); }
 .opt-checks label[hidden] { display: none !important; }
 .opt-colors { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .swatch {
@@ -676,8 +603,7 @@ body.collapsed #sidebarGrip { display: none; }
 #analyser li.ok::before { content: '✓'; color: #1a7f45; }
 @media (hover: hover) { #analyser li:not(.ok):hover { background: var(--hover); } }
 
-/* As in the original, the last element of a branch is stretched to the bottom of the branch,
-   so shorter branches don't leave an empty grey area below their elements. */
+/* last element of a branch stretches to the bottom, no grey gap in short branches */
 .seq:not(.empty) > .el:last-child { flex: 1 1 auto; display: flex; flex-direction: column; }
 .seq > .el:last-child > .label:only-child,
 .seq > .el:last-child > .body:last-child,
@@ -687,23 +613,23 @@ body.collapsed #sidebarGrip { display: none; }
 .seq > .el.jump:last-child > .label { flex: 1 1 auto; }
 .seq > .el.call:last-child > .label { flex: 1 1 auto; }
 .seq > .el.parallel:last-child > .cols { flex: 1 1 auto; }
-/* a branch is never narrower than its content (texts are not wrapped, as in the original) */
+/* branches never narrower than their content (no wrapping) */
 .el.if > .cols > .seq:not(.empty) { min-width: min-content; }
 
-/* element editor */
+/* editor */
 #editDialog .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 10px 0; }
 #editDialog input:not([type=checkbox]) {
-  display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 15px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
   color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; outline: none;
 }
 #editDialog input:not([type=checkbox]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-#editDialog #editComment { font: 14px/1.45 "Inter", system-ui, sans-serif; }
+#editDialog #editComment { font: 14px/1.45 "Instrument Sans", system-ui, sans-serif; }
 #editDialog .opt-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 #editDialog .opt-checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
 #editDialog .opt-checks input { accent-color: var(--accent); }
 #editDialog [hidden] { display: none !important; }
 
-/* About */
+/* about */
 .about { max-width: 460px; }
 .about-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .about-logo { width: 52px; height: 52px; border-radius: 14px; box-shadow: var(--shadow); }
@@ -722,7 +648,7 @@ body.collapsed #sidebarGrip { display: none; }
 .about-foot a { color: var(--accent-text); font-weight: 600; text-decoration: none; }
 .about-foot a:hover { text-decoration: underline; }
 
-/* Custom dropdowns (select.js): the browser's own list is replaced by one in the app's menu style */
+/* dropdowns, see select.js */
 .cselect { position: relative; display: block; min-width: 0; }
 .cselect-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .cselect-button {
@@ -754,7 +680,7 @@ body.collapsed #sidebarGrip { display: none; }
 .cselect-list button:focus-visible { outline: none; background: var(--hover); }
 @media (pointer: coarse) { .cselect-list button { padding: 11px 12px; font-size: 15px; } }
 
-/* Everything that can be clicked shows the hand cursor */
+/* hand cursor on everything clickable */
 button, select, summary, a[href], label, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="option"], [role="tab"],
 input[type="checkbox"], input[type="radio"], input[type="color"], input[type="file"], input[type="range"],
 .menu-title, .tab, .tab-name, .tool, .swatch, .accent-swatch, .accent-custom, .cp-hue, .seg button, .bg-grid button,
@@ -762,3 +688,46 @@ input[type="checkbox"], input[type="radio"], input[type="color"], input[type="fi
 .tool:active { cursor: grabbing; }
 label:has(> input:not([type="checkbox"], [type="radio"])), label:has(> textarea) { cursor: default; }
 button:disabled, [aria-disabled="true"] { cursor: default; }
+
+/* colour row in the edit dialog */
+#editDialog .edit-color { display: grid; gap: 6px; margin: 4px 0 14px; font-size: 13px; color: var(--muted); }
+#editDialog .edit-color .opt-colors { max-width: 340px; }
+#editDialog [hidden] { display: none; }
+#editDialog #editCase, #editDialog #editThreads { margin-top: 12px; }
+
+/* context menu */
+.ctx-menu {
+  position: fixed; z-index: 70; min-width: 250px; padding: 6px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg);
+  animation: ctx-in .12s ease-out; user-select: none; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain;
+}
+@keyframes ctx-in { from { opacity: 0; } }
+.ctx-menu[hidden] { display: none; }
+.ctx-menu button:not(.swatch) {
+  display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px; width: 100%;
+  padding: 6px 10px 6px 6px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 13.5px; text-align: left; color: var(--text);
+}
+.ctx-menu button:disabled { opacity: .4; }
+.ctx-menu button:not(.swatch):not(:disabled):is(:hover, :focus-visible) { background: var(--hover); outline: none; }
+.ctx-menu .ctx-label { white-space: nowrap; }
+.ctx-menu .ctx-arrow { color: var(--muted); margin-left: 18px; justify-self: end; }
+.ctx-menu:focus { outline: none; }
+.ctx-menu kbd { color: var(--muted); font: inherit; font-size: 12px; margin-left: 18px; }
+.ctx-menu hr { border: 0; border-top: 1px solid var(--border); margin: 5px 4px; }
+.ctx-menu [aria-checked="true"] .ctx-check::before { content: '✓'; color: var(--accent); font-weight: 700; }
+.ctx-sub { position: relative; }
+.ctx-list {
+  display: none; position: fixed; z-index: 71; min-width: 230px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg);
+}
+.ctx-sub.open > .ctx-list { display: block; }
+@media (hover: hover) { .ctx-sub:hover > .ctx-list { display: block; } }
+.ctx-colors { padding: 4px 6px 2px; }
+.ctx-colors .swatch { width: auto; }
+#editDialog textarea + label, #editDialog #editComment { margin-top: 2px; }
+#editDialog label:has(> #editComment) { margin-top: 12px; }
+@media (pointer: coarse) {
+  .ctx-menu button:not(.swatch) { padding: 10px 12px 10px 8px; font-size: 15px; }
+  .ctx-menu kbd { display: none; }
+  .ctx-list { position: static; box-shadow: none; border: 0; padding: 0 0 0 14px; }
+}
