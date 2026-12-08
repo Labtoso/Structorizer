@@ -508,11 +508,11 @@ Object.assign(I18N.de, {
   'help.nav': '<kbd>↑</kbd> <kbd>↓</kbd> wählen das vorige / nächste Element, <kbd>←</kbd> das umgebende, <kbd>→</kbd> das erste innere. <kbd>Enter</kbd> bearbeitet den Text.',
   'run.breakpoint': 'Haltepunkt erreicht.',
   'help.move': 'Ziehe einen Block an die gewünschte Stelle: obere Hälfte eines Elements = davor, untere Hälfte = danach. Auf die untere Hälfte eines Schleifen- oder If-Kopfs abgelegt, kommt er hinein (beim If in den Zweig unter dem Mauszeiger). Mit <kbd>Shift</kbd>+Klick wählst du mehrere benachbarte Elemente aus und verschiebst, kopierst oder löschst sie zusammen. Alt+↑ / Alt+↓ ändern die Reihenfolge.',
-  'edit.titleNew': '{el} hinzufügen', 'edit.titleEdit': '{el} bearbeiten', 'ctx.edit': 'Bearbeiten …',
+  'ctx.edit': 'Bearbeiten',
   'ctx.addBefore': 'Neues Element davor', 'ctx.addAfter': 'Neues Element danach', 'ctx.move': 'Verschieben …',
   'ctx.collapse': 'Einklappen', 'ctx.expand': 'Ausklappen', 'action.edit': 'Element bearbeiten',
   'help.nsd': 'Dateien des Original-Structorizers (<code>.nsd</code>) lassen sich über <i>Datei → Öffnen</i> laden.',
-  'help.edit': 'Doppelklick oder Enter öffnet den Bearbeiten-Dialog mit Text, Kommentar, Farbe und Optionen. Rechtsklick (auf dem Tablet: lange drücken) öffnet das Kontextmenü mit Ausschneiden, Kopieren, Einfügen, neuen Elementen davor oder danach, Verschieben, Einklappen, Deaktivieren, Haltepunkt und Farbe. Doppelklick auf ein leeres Feld (∅) fügt dort eine Anweisung ein.',
+  'help.edit': 'Doppelklick oder Enter springt in das Textfeld links in der Leiste; Enter (bei Anweisungen Strg+Enter) oder Esc beendet die Eingabe. Kommentar, Farbe und Optionen stehen darunter. Rechtsklick (auf dem Tablet: lange drücken) öffnet das Kontextmenü mit Ausschneiden, Kopieren, Einfügen, neuen Elementen davor oder danach, Verschieben, Einklappen, Deaktivieren, Haltepunkt und Farbe. Doppelklick auf ein leeres Feld (∅) fügt dort eine Anweisung ein.',
 });
 Object.assign(I18N.en, {
   'appearance.mode': 'Mode', 'appearance.light': 'Light', 'appearance.dark': 'Dark', 'appearance.accent': 'Accent colour', 'appearance.custom': 'Custom colour', 'appearance.background': 'Background',
@@ -555,11 +555,11 @@ Object.assign(I18N.en, {
   'help.nav': '<kbd>↑</kbd> <kbd>↓</kbd> select the previous / next element, <kbd>←</kbd> the enclosing one, <kbd>→</kbd> the first inner one. <kbd>Enter</kbd> edits the text.',
   'run.breakpoint': 'Breakpoint reached.',
   'help.move': 'Drag a block where you want it: the upper half of an element means before it, the lower half after it. Dropped on the lower half of a loop or If head it goes inside (for an If into the branch under the pointer). <kbd>Shift</kbd>+click selects several neighbouring elements to move, copy or delete them together. Alt+↑ / Alt+↓ reorder.',
-  'edit.titleNew': 'Add {el}', 'edit.titleEdit': 'Edit {el}', 'ctx.edit': 'Edit …',
+  'ctx.edit': 'Edit',
   'ctx.addBefore': 'New element before', 'ctx.addAfter': 'New element after', 'ctx.move': 'Move …',
   'ctx.collapse': 'Collapse', 'ctx.expand': 'Expand', 'action.edit': 'Edit element',
   'help.nsd': 'Files of the original Structorizer (<code>.nsd</code>) can be loaded via <i>File → Open</i>.',
-  'help.edit': 'Double click or Enter opens the edit dialog with text, comment, colour and options. Right click (on a tablet: press and hold) opens the context menu: cut, copy, paste, new elements before or after, move, collapse, disable, breakpoint and colour. Double click an empty field (∅) to add a statement there.',
+  'help.edit': 'Double click or Enter puts the cursor into the text field in the sidebar; Enter (Ctrl+Enter for statements) or Esc finishes. Comment, colour and options are below it. Right click (on a tablet: press and hold) opens the context menu: cut, copy, paste, new elements before or after, move, collapse, disable, breakpoint and colour. Double click an empty field (∅) to add a statement there.',
 });
 Object.assign(I18N.fr, {
   'appearance.mode': 'Mode', 'appearance.light': 'Clair', 'appearance.dark': 'Sombre', 'appearance.accent': "Couleur d'accent", 'appearance.custom': 'Couleur personnalisée', 'appearance.background': 'Fond',
@@ -591,11 +591,11 @@ Object.assign(I18N.fr, {
   'ana.dupName': 'Plusieurs diagrammes s’appellent « {name} ».',
   'msg.nsdImported': '{n} diagramme(s) du fichier .nsd ajouté(s) comme nouveaux onglets.',
   'run.breakpoint': "Point d'arrêt atteint.",
-  'edit.titleNew': 'Ajouter : {el}', 'edit.titleEdit': 'Modifier : {el}', 'ctx.edit': 'Modifier …',
+  'ctx.edit': 'Modifier',
   'ctx.addBefore': 'Nouvel élément avant', 'ctx.addAfter': 'Nouvel élément après', 'ctx.move': 'Déplacer …',
   'ctx.collapse': 'Replier', 'ctx.expand': 'Déplier', 'action.edit': "Modifier l'élément",
   'help.nsd': 'Les fichiers du Structorizer original (<code>.nsd</code>) s’ouvrent via <i>Fichier → Ouvrir</i>.',
-  'help.edit': 'Double-clic ou Entrée ouvre la fenêtre de modification (texte, commentaire, couleur, options). Clic droit (sur tablette : appui long) ouvre le menu contextuel : couper, copier, coller, nouvel élément avant ou après, déplacer, replier, désactiver, point d’arrêt et couleur. Double-clic sur un champ vide (∅) y ajoute une instruction.',
+  'help.edit': 'Double-clic ou Entrée place le curseur dans le champ de texte de la barre latérale ; Entrée (Ctrl+Entrée pour les instructions) ou Échap termine. Commentaire, couleur et options se trouvent en dessous. Clic droit (sur tablette : appui long) ouvre le menu contextuel : couper, copier, coller, nouvel élément avant ou après, déplacer, replier, désactiver, point d’arrêt et couleur. Double-clic sur un champ vide (∅) y ajoute une instruction.',
 });
 Object.assign(I18N.it, {
   'appearance.mode': 'Modalità', 'appearance.light': 'Chiaro', 'appearance.dark': 'Scuro', 'appearance.accent': 'Colore principale', 'appearance.custom': 'Colore personalizzato', 'appearance.background': 'Sfondo',
@@ -627,11 +627,11 @@ Object.assign(I18N.it, {
   'ana.dupName': 'Ci sono più diagrammi chiamati "{name}".',
   'msg.nsdImported': '{n} diagramma/i dal file .nsd aggiunto/i come nuove schede.',
   'run.breakpoint': 'Punto di interruzione raggiunto.',
-  'edit.titleNew': 'Aggiungi: {el}', 'edit.titleEdit': 'Modifica: {el}', 'ctx.edit': 'Modifica …',
+  'ctx.edit': 'Modifica',
   'ctx.addBefore': 'Nuovo elemento prima', 'ctx.addAfter': 'Nuovo elemento dopo', 'ctx.move': 'Sposta …',
   'ctx.collapse': 'Comprimi', 'ctx.expand': 'Espandi', 'action.edit': 'Modifica elemento',
   'help.nsd': 'I file dello Structorizer originale (<code>.nsd</code>) si aprono con <i>File → Apri</i>.',
-  'help.edit': 'Doppio clic o Invio apre la finestra di modifica (testo, commento, colore, opzioni). Clic destro (su tablet: tieni premuto) apre il menu contestuale: taglia, copia, incolla, nuovo elemento prima o dopo, sposta, comprimi, disattiva, punto di interruzione e colore. Doppio clic su un campo vuoto (∅) vi aggiunge un’istruzione.',
+  'help.edit': 'Doppio clic o Invio porta il cursore nel campo di testo della barra laterale; Invio (Ctrl+Invio per le istruzioni) o Esc termina. Commento, colore e opzioni sono sotto. Clic destro (su tablet: tieni premuto) apre il menu contestuale: taglia, copia, incolla, nuovo elemento prima o dopo, sposta, comprimi, disattiva, punto di interruzione e colore. Doppio clic su un campo vuoto (∅) vi aggiunge un’istruzione.',
 });
 
 const LANGUAGE_KEY = 'structorizer.language';

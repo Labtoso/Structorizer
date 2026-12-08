@@ -603,10 +603,71 @@ async function renameDiagram(i) {
   commit();
 }
 
-// edit commands (no property panel: text in the dialog, the rest in the menus)
+// properties panel
 
 function renderProps() {
   updateEditActions();
+  const hit = selectedId && find(selectedId);
+  $('#props').hidden = !hit;
+  $('#deleteBtn').disabled = !hit;
+  if (!hit) return;
+  const block = selection();
+  $('#moveUp').disabled = block.index === 0;
+  $('#moveDown').disabled = block.index + block.count === block.list.length;
+  const node = hit.node;
+  $('#propTitle').textContent = tr(`el.${node.type}.name`);
+  $('#propLabel').textContent = tr(`field.${node.type}`);
+  const text = $('#propText');
+  if (document.activeElement !== text) text.value = node.text;
+
+  renderOptions(node);
+
+  const caseBox = $('#caseProps');
+  if (node.type === 'parallel') { renderThreadProps(node, caseBox); return; }
+  if (node.type !== 'switch') { caseBox.replaceChildren(); return; }
+  if (caseBox.contains(document.activeElement)) return;
+  caseBox.replaceChildren();
+  const heading = document.createElement('div');
+  heading.className = 'case-heading';
+  heading.textContent = tr('case.heading');
+  caseBox.append(heading);
+  node.cases.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'case-row';
+    const inp = document.createElement('input');
+    inp.setAttribute('autocapitalize', 'off');
+    inp.setAttribute('autocorrect', 'off');
+    inp.spellcheck = false;
+    inp.value = c.label;
+    inp.placeholder = i === node.cases.length - 1 ? tr('case.default') : tr('case.placeholder', { n: i + 1 });
+    inp.setAttribute('aria-label', inp.placeholder);
+    const snap = snapshotOnce(inp);
+    inp.oninput = () => { snap(); c.label = inp.value; c.auto = false; commit(); };
+    const rm = document.createElement('button');
+    rm.textContent = '−';
+    rm.title = tr('case.remove');
+    rm.disabled = node.cases.length <= 2;
+    rm.onclick = async () => {
+      if (c.body.length && !await ask(tr('case.removeAsk', { label: c.label, n: c.body.length }), null, tr('common.remove'))) return;
+      snapshot();
+      node.cases.splice(i, 1);
+      commit();
+    };
+    row.append(inp, rm);
+    caseBox.append(row);
+  });
+  const add = document.createElement('button');
+  add.className = 'small';
+  add.textContent = tr('case.add');
+  add.onclick = () => {
+    snapshot();
+    // next free number, inserted before the default case
+    const used = node.cases.map((c) => Number(c.label)).filter(Number.isFinite);
+    const next = used.length ? Math.max(...used) + 1 : node.cases.length;
+    node.cases.splice(node.cases.length - 1, 0, { label: String(next), body: [] });
+    commit();
+  };
+  caseBox.append(add);
 }
 
 // same colours as the original's toolbar
@@ -628,6 +689,21 @@ function colorSwatches(current, onPick) {
   });
 }
 
+function renderOptions(node) {
+  const comment = $('#propComment');
+  if (document.activeElement !== comment) comment.value = node.comment || '';
+  const nodes = selection()?.nodes || [node];
+  const withBody = nodes.filter((n) => childLists(n).length);
+  $('#optDisabled').checked = nodes.every((n) => n.disabled);
+  $('#optCollapsed').checked = withBody.length > 0 && withBody.every((n) => n.collapsed);
+  $('#optCollapsedBox').hidden = !withBody.length;
+  $('#optBreakpoint').checked = nodes.every((n) => n.breakpoint);
+  const row = $('#colorRow');
+  row.setAttribute('aria-label', tr('opt.color'));
+  const same = nodes.every((n) => (n.color || '') === (node.color || ''));
+  row.replaceChildren(...colorSwatches(same ? node.color : null, (c) => setOption('color', c || undefined)));
+}
+
 function setOption(key, value) {
   const sel = selection();
   if (!sel) return;
@@ -637,6 +713,58 @@ function setOption(key, value) {
   nodes.forEach((n) => { if (value) n[key] = value; else delete n[key]; });
   commit();
 }
+
+$('#optDisabled').onchange = (e) => setOption('disabled', e.target.checked);
+$('#optCollapsed').onchange = (e) => setOption('collapsed', e.target.checked);
+$('#optBreakpoint').onchange = (e) => setOption('breakpoint', e.target.checked);
+const snapComment = snapshotOnce($('#propComment'));
+$('#propComment').addEventListener('input', (e) => {
+  const hit = find(selectedId);
+  if (!hit) return;
+  snapComment();
+  if (e.target.value) hit.node.comment = e.target.value; else delete hit.node.comment;
+  commit();
+});
+
+/** Parallel block: list of threads with remove buttons and "add thread". */
+function renderThreadProps(node, box) {
+  box.replaceChildren();
+  const heading = document.createElement('div');
+  heading.className = 'case-heading';
+  heading.textContent = tr('thread.heading');
+  box.append(heading);
+  node.threads.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'case-row thread-row';
+    const name = document.createElement('span');
+    name.textContent = tr('thread.label', { n: i + 1 });
+    const count = document.createElement('small');
+    count.textContent = t.length ? `(${t.length})` : '';
+    const rm = document.createElement('button');
+    rm.textContent = '−';
+    rm.title = tr('thread.remove');
+    rm.disabled = node.threads.length <= 2;
+    rm.onclick = async () => {
+      if (t.length && !await ask(tr('thread.removeAsk', { n: i + 1, count: t.length }), null, tr('common.remove'))) return;
+      snapshot();
+      node.threads.splice(i, 1);
+      commit();
+    };
+    row.append(name, count, rm);
+    box.append(row);
+  });
+  const add = document.createElement('button');
+  add.className = 'small';
+  add.textContent = tr('thread.add');
+  add.onclick = () => { snapshot(); node.threads.push([]); commit(); };
+  box.append(add);
+}
+
+const snapText = snapshotOnce($('#propText'));
+$('#propText').addEventListener('input', (e) => {
+  const hit = find(selectedId);
+  if (hit) { snapText(); hit.node.text = e.target.value; hit.node.auto = false; commit(); }
+});
 
 // selection & deletion
 
@@ -671,7 +799,9 @@ function select(id) {
   extentId = null;
   selectedId = id;
   markSelection();
+  $('#propText').blur();
   renderProps();
+  if (id) $('#props').scrollIntoView({ block: 'nearest' });
 }
 
 function extendSelection(id) {
@@ -691,9 +821,8 @@ function placeNode(...nodes) {
   extentId = nodes.length > 1 ? nodes[nodes.length - 1].id : null;
 }
 
-let selectionBeforeInsert = null;
-function insertNode(type, before = false) {
-  selectionBeforeInsert = { selectedId, extentId };
+// focus: put the cursor into the sidebar text right away (insert keys); a click or drop only selects
+function insertNode(type, before = false, focus = false) {
   snapshot();
   const node = createNode(type);
   const sel = selection();
@@ -703,7 +832,7 @@ function insertNode(type, before = false) {
     extentId = null;
   } else placeNode(node);
   commit();
-  editText(node.id, true);
+  if (focus) editText(node.id);
 }
 
 // copy & paste. kept in localStorage so it works across tabs and reloads
@@ -820,7 +949,7 @@ $('#diagram').addEventListener('dblclick', (e) => {
     selectedId = node.id;
     extentId = null;
     commit();
-    editText(node.id, true);
+    editText(node.id);
     return;
   }
   if (!el) return;
@@ -828,136 +957,43 @@ $('#diagram').addEventListener('dblclick', (e) => {
   editSelected();
 });
 
-// element editor. a new element opens it right away and is removed again on Cancel
+// editing happens in the sidebar: double click, Enter or a new element put the cursor into its text field
+const MULTILINE = new Set(['instruction', 'call']); // Enter adds a line there, elsewhere it finishes
 
-const MULTILINE = new Set(['instruction', 'call']); // Enter adds a line; elsewhere Enter saves
-const FOR_WORDS = { de: ['bis', 'schritt'], en: ['to', 'step'], fr: ['à', 'pas'], it: ['a', 'passo'] };
-
-function forText(v, from, to, step) {
-  const [toWord, stepWord] = FOR_WORDS[lang] || FOR_WORDS[String(lang).slice(0, 2)] || FOR_WORDS.en;
-  const st = step.trim();
-  return `${v.trim()} = ${from.trim()} ${toWord} ${to.trim()}${st && st !== '1' ? ` ${stepWord} ${st}` : ''}`;
-}
-
-function editText(id, isNew = false) {
-  const hit = id && find(id);
-  if (!hit) return;
-  const node = hit.node;
-  const dlg = $('#editDialog');
-  const ta = $('#editText');
-  $('#editTitle').textContent = tr(isNew ? 'edit.titleNew' : 'edit.titleEdit', { el: tr(`el.${node.type}.name`) });
-  $('#editLabel').textContent = tr(`field.${node.type}`);
-  // new elements start empty, default text only as placeholder
-  const blank = node.auto && node.type !== 'for';
-  ta.value = blank ? '' : node.text;
-  ta.placeholder = blank ? node.text : '';
-  ta.rows = MULTILINE.has(node.type) ? 4 : 2;
-  ta.dataset.multiline = MULTILINE.has(node.type);
-
-  // For: fields kept in sync with the text
-  const isFor = node.type === 'for';
-  $('#editFor').hidden = !isFor;
-  const fields = ['#forVar', '#forFrom', '#forTo', '#forStep'].map((q) => $(q));
-  const fillFor = () => {
-    const f = parseFor(ta.value);
-    const range = f?.kind === 'range';
-    fields.forEach((x) => { x.disabled = !range && ta.value.trim() !== ''; });
-    if (range) [f.v, f.from, f.to, f.step].forEach((v, i) => { fields[i].value = v; });
-  };
-  if (isFor) fillFor();
-  ta.oninput = isFor ? fillFor : null;
-  fields.forEach((x) => { x.oninput = () => { ta.value = forText(...fields.map((f) => f.value)); }; });
-
-  // Case: one label per line, the default branch separately
-  const isCase = node.type === 'switch';
-  $('#editCase').hidden = !isCase;
-  if (isCase) {
-    $('#caseLabels').value = node.cases.slice(0, -1).map((c) => c.label).join('\n');
-    $('#caseDefault').value = node.cases[node.cases.length - 1].label;
+function editText(id) {
+  if (!id || !find(id)) return;
+  if (selectedId !== id || extentId) {
+    extentId = null;
+    selectedId = id;
+    markSelection();
   }
-  const isPar = node.type === 'parallel';
-  $('#editThreads').hidden = !isPar;
-  if (isPar) $('#threadCount').value = node.threads.length;
-
-  $('#editComment').value = node.comment || '';
-  $('#editDisabled').checked = !!node.disabled;
-  $('#editBreakpoint').checked = !!node.breakpoint;
-  const hasBody = childLists(node).length > 0;
-  $('#editCollapsedBox').hidden = !hasBody;
-  $('#editCollapsed').checked = !!node.collapsed;
-  let color = node.color || '';
-  const colorRow = $('#editColors');
-  colorRow.setAttribute('aria-label', tr('opt.color'));
-  const paintColors = () => colorRow.replaceChildren(...colorSwatches(color, (c) => { color = c; paintColors(); }));
-  paintColors();
-
-  dlg.returnValue = '';
-  dlg.showModal();
-  ta.focus();
+  renderProps();
+  if (document.body.classList.contains('collapsed')) {
+    document.body.classList.remove('collapsed');
+    updateSidebarToggle();
+  }
+  const ta = $('#propText');
+  $('#props').scrollIntoView({ block: 'nearest' });
+  ta.focus({ preventScroll: true });
   ta.select();
-  dlg.addEventListener('close', async () => {
-    if (dlg.returnValue !== 'ok') {
-      if (isNew) { // cancelled: drop the new element
-        project = JSON.parse(past.pop());
-        localizeProject(project);
-        ({ selectedId, extentId } = selectionBeforeInsert || { selectedId: null, extentId: null });
-        if (selectedId && !find(selectedId)) { selectedId = null; extentId = null; }
-        commit();
-      }
-      return;
-    }
-    const before = JSON.stringify(project);
-    const text = ta.value.replace(/\s+$/, '');
-    if (text || !node.auto) {
-      if (text !== node.text) { node.text = text; node.auto = false; }
-    }
-    const comment = $('#editComment').value.trim();
-    if (comment) node.comment = comment; else delete node.comment;
-    if ($('#editDisabled').checked) node.disabled = true; else delete node.disabled;
-    if ($('#editBreakpoint').checked) node.breakpoint = true; else delete node.breakpoint;
-    if (hasBody && $('#editCollapsed').checked) node.collapsed = true; else delete node.collapsed;
-    if (color) node.color = color; else delete node.color;
-    if (isCase) {
-      const labels = $('#caseLabels').value.split('\n').map((l) => l.trim()).filter(Boolean);
-      const def = node.cases[node.cases.length - 1];
-      const old = node.cases.slice(0, -1);
-      // a branch keeps its content under the same label; renamed labels take the remaining branches in order
-      const free = old.filter((c) => !labels.includes(c.label));
-      const next = labels.map((label) => old.find((c) => c.label === label) || (free.length ? { ...free.shift(), label, auto: false } : { label, body: [] }));
-      if (free.some((c) => c.body.length)) {
-        const lost = free.filter((c) => c.body.length);
-        const n = lost.reduce((sum, c) => sum + c.body.length, 0);
-        if (!await ask(tr('case.removeAsk', { label: lost.map((c) => c.label).join(', '), n }), null, tr('common.remove'))) next.push(...lost);
-      }
-      node.cases = [...next, def];
-      while (node.cases.length < 2) node.cases.unshift({ label: String(node.cases.length), body: [] });
-      const dl = $('#caseDefault').value.trim();
-      if (dl && dl !== def.label) { def.label = dl; def.auto = false; }
-    }
-    if (isPar) {
-      const n = Math.max(2, Math.min(12, Math.round(Number($('#threadCount').value)) || 2));
-      while (node.threads.length < n) node.threads.push([]);
-      if (node.threads.length > n) node.threads.length = n;
-    }
-    if (!isNew && JSON.stringify(project) !== before) {
-      past.push(before);
-      if (past.length > 100) past.shift();
-      future = [];
-    }
-    commit();
-  }, { once: true });
 }
 
-$('#editText').addEventListener('keydown', (e) => {
+$('#propText').addEventListener('keydown', (e) => {
   if (e.isComposing) return;
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey || e.target.dataset.multiline !== 'true')) {
-    e.preventDefault();
-    e.stopPropagation(); // don't trigger the diagram's Enter
-    $('#editDialog').close('ok');
-  }
+  const node = find(selectedId)?.node;
+  const done = e.key === 'Escape'
+    || (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (!e.shiftKey && !MULTILINE.has(node?.type))));
+  if (!done) return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.target.blur();
 });
 
 $('#canvas').addEventListener('click', (e) => { if (e.target.id === 'canvas') select(null); });
+$('#deleteBtn').onclick = deleteSelected;
+$('#moveUp').onclick = () => nudge(-1);
+$('#moveDown').onclick = () => nudge(1);
+$('#movePick').onclick = () => (movePicking ? closeMovePicker() : startMovePicker());
 
 // index is the destination before removal, also within the same list
 function canMove(src, list, index) {
@@ -987,9 +1023,16 @@ function nudge(direction) {
 
 // "Move …" in the context menu, mostly for touch. Esc cancels
 let movePicking = false;
+function setMovePickButton(on) {
+  const button = $('#movePick');
+  button.setAttribute('aria-pressed', String(on));
+  button.textContent = tr(on ? 'common.cancel' : 'move.pick');
+}
+
 function closeMovePicker() {
   if (!movePicking) return;
   movePicking = false;
+  setMovePickButton(false);
   document.querySelectorAll('#diagram .move-slot').forEach(slot => slot.remove());
   layoutDecisions();
 }
@@ -999,6 +1042,7 @@ function startMovePicker() {
   const src = selection();
   if (!src) return;
   movePicking = true;
+  setMovePickButton(true);
   for (const seq of document.querySelectorAll('#diagram .seq')) {
     const { list } = targetOf.get(seq);
     const siblings = [...seq.children];
@@ -1330,7 +1374,6 @@ function performDrop() {
   extentId = null;
   selectedId = node.id;
   commit();
-  editText(node.id, true);
 }
 
 function endDrag() {
@@ -1773,7 +1816,7 @@ document.addEventListener('keydown', (e) => {
   // F5 instruction, F6 If, F7 For, F8 While, F9 Repeat, F10 Case, F11 call, F12 jump,
   // Ctrl+F5 try, Ctrl+F6 parallel, Ctrl+F7 endless loop; Shift inserts before
   const insertKey = (mod ? { F5: 'try', F6: 'parallel', F7: 'forever' } : { F5: 'instruction', F6: 'if', F7: 'for', F8: 'while', F9: 'dowhile', F10: 'switch', F11: 'call', F12: 'jump' })[e.key];
-  if (insertKey) { e.preventDefault(); insertNode(insertKey, e.shiftKey); return; }
+  if (insertKey) { e.preventDefault(); insertNode(insertKey, e.shiftKey, true); return; }
   // focused buttons, links and dividers keep their keys
   const onControl = document.activeElement?.closest?.('button, a, [role=separator], [tabindex]');
   if (!onControl && !mod && !e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
@@ -1809,7 +1852,7 @@ if (IS_IOS) {
   vp.content += ', maximum-scale=1';
 }
 // no autocapitalise ("While") / autocorrect in code fields
-document.querySelectorAll('#askInput, #newTitle, #editText').forEach((f) => {
+document.querySelectorAll('#askInput, #newTitle, #propText').forEach((f) => {
   f.setAttribute('autocapitalize', 'off');
   f.setAttribute('autocorrect', 'off');
   f.spellcheck = false;

@@ -2,20 +2,17 @@
 // pages network first, everything else stale-while-revalidate.
 // bump VERSION when a precached file changes
 
-const VERSION = 'v31';
+const VERSION = 'v32';
 const CACHE = `structorizer-${VERSION}`;
 const SHELL = [
   './',
   'index.html',
   'clear-old-cookies.js',
-  'vendor/fonts/fonts.css?v=2',
-  'vendor/fonts/instrument-sans-latin.woff2',
-  'vendor/fonts/instrument-sans-latin-ext.woff2',
-  'style.css?v=32',
-  'themes.css?v=7',
+  'style.css?v=33',
+  'themes.css?v=8',
   'themes.js?v=6',
-  'i18n.js?v=23',
-  'app.js?v=25',
+  'i18n.js?v=24',
+  'app.js?v=26',
   'codegen.js?v=2',
   'run.js?v=8',
   'samples.js?v=2',

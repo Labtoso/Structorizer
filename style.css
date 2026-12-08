@@ -31,7 +31,7 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -6px rgba(16, 24, 40, .12);
   --shadow-lg: 0 24px 60px -12px rgba(16, 24, 40, .28);
 
-  font-family: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
   color-scheme: light;
 }
@@ -131,7 +131,7 @@ main { flex: 1; display: flex; min-height: 0; }
   margin: 0 -6px; padding: 0 6px 4px; scrollbar-width: thin;
 }
 .palette { flex-shrink: 0; }
-.palette h3 {
+.palette h3, .props h3 {
   margin: 14px 4px 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
 }
 .palette h3:first-child { margin-top: 2px; }
@@ -304,7 +304,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 .run-status.done { background: #e7f7ee; color: #1a7f45; }
 .run-status.error { background: var(--danger-soft); color: var(--danger); font-weight: 500; }
 #runVars { width: 100%; border-collapse: collapse; font: 12.5px/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
-#runVars caption { caption-side: bottom; text-align: left; color: var(--muted); font: 12.5px "Instrument Sans", sans-serif; padding: 4px 0; }
+#runVars caption { caption-side: bottom; text-align: left; color: var(--muted); font: 12.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 4px 0; }
 #runVars td { padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; word-break: break-all; }
 #runVars td:first-child { color: var(--accent-text); width: 40%; }
 #runVars tr.changed td { background: #fff3c4; }
@@ -398,15 +398,6 @@ dialog::backdrop { background: rgba(15, 17, 21, .35); backdrop-filter: blur(4px)
 @media (hover: hover) { .ask-actions button:hover { background: var(--hover); } }
 .ask-actions .primary, .ask-actions .primary:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
-#editDialog { width: min(520px, calc(100vw - 32px)); padding: 20px; margin-top: max(24px, 8vh); }
-#editDialog h4 { margin: 0 0 4px; font-size: 16px; }
-#editDialog label { display: block; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-#editDialog textarea {
-  display: block; width: 100%; padding: 12px; font: 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; color: var(--text);
-  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; outline: none; resize: vertical;
-}
-#editDialog textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-#editDialog .ask-actions button { min-width: 96px; padding: 10px 16px; }
 
 dialog.info { width: min(660px, calc(100vw - 32px)); padding: 0; overflow: hidden; }
 dialog.info header {
@@ -505,7 +496,7 @@ dialog.info .close {
 }
 
 /* no ligatures in code ("<=" stays "<="). keep last, the "font" shorthand above resets it */
-pre, code, textarea, #runVars, #infoBody pre, #runOutput, #editDialog textarea {
+pre, code, textarea, #runVars, #infoBody pre, #runOutput {
   font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
 }
 body:not(.collapsed) #sidebar { width: var(--sidebar-width, 236px); transition: padding .2s; border-right: 0; }
@@ -617,17 +608,6 @@ body.collapsed #sidebarGrip { display: none; }
 .el.if > .cols > .seq:not(.empty) { min-width: min-content; }
 
 /* editor */
-#editDialog .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 10px 0; }
-#editDialog input:not([type=checkbox]) {
-  display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
-  color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; outline: none;
-}
-#editDialog input:not([type=checkbox]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-#editDialog #editComment { font: 14px/1.45 "Instrument Sans", system-ui, sans-serif; }
-#editDialog .opt-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-#editDialog .opt-checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
-#editDialog .opt-checks input { accent-color: var(--accent); }
-#editDialog [hidden] { display: none !important; }
 
 /* about */
 .about { max-width: 460px; }
@@ -690,10 +670,6 @@ label:has(> input:not([type="checkbox"], [type="radio"])), label:has(> textarea)
 button:disabled, [aria-disabled="true"] { cursor: default; }
 
 /* colour row in the edit dialog */
-#editDialog .edit-color { display: grid; gap: 6px; margin: 4px 0 14px; font-size: 13px; color: var(--muted); }
-#editDialog .edit-color .opt-colors { max-width: 340px; }
-#editDialog [hidden] { display: none; }
-#editDialog #editCase, #editDialog #editThreads { margin-top: 12px; }
 
 /* context menu */
 .ctx-menu {
@@ -724,10 +700,53 @@ button:disabled, [aria-disabled="true"] { cursor: default; }
 @media (hover: hover) { .ctx-sub:hover > .ctx-list { display: block; } }
 .ctx-colors { padding: 4px 6px 2px; }
 .ctx-colors .swatch { width: auto; }
-#editDialog textarea + label, #editDialog #editComment { margin-top: 2px; }
-#editDialog label:has(> #editComment) { margin-top: 12px; }
 @media (pointer: coarse) {
   .ctx-menu button:not(.swatch) { padding: 10px 12px 10px 8px; font-size: 15px; }
   .ctx-menu kbd { display: none; }
   .ctx-list { position: static; box-shadow: none; border: 0; padding: 0 0 0 14px; }
+}
+
+/* properties panel in the sidebar */
+.props { padding: 4px 10px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.props h3 { margin: 8px 0 8px; }
+.props label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.props textarea, .props input {
+  display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--text); padding: 6px 8px; resize: vertical;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 7px; outline: none;
+}
+.props textarea:focus, .props input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.case-row { display: flex; gap: 4px; margin-bottom: 4px; }
+.case-row input { margin: 0; }
+.case-row button, .props .small { border: 1px solid var(--border); background: var(--surface); border-radius: 7px; padding: 0 9px; }
+.case-row button:disabled { opacity: .4; cursor: default; }
+.props .small { width: 100%; padding: 6px; margin-top: 2px; color: var(--accent-text); font-weight: 500; }
+@media (hover: hover) { .props .small:hover { background: var(--accent-soft); border-color: transparent; } }
+.case-heading { font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+.case-row:last-of-type input { font-style: italic; }
+.thread-row { align-items: center; font-size: 13px; }
+.thread-row span { flex: 1; }
+.thread-row small { color: var(--muted); }
+.thread-row button { height: 28px; }
+.props #deleteBtn { width: 100%; margin-top: 8px; }
+.prop-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 10px; }
+.prop-actions button {
+  display: grid; place-items: center; height: 34px; padding: 0; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--muted);
+}
+@media (hover: hover) { .prop-actions button:not(:disabled):hover { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; } }
+.prop-actions button:disabled { opacity: .4; cursor: default; }
+.move-controls { display: grid; grid-template-columns: auto 1fr auto; gap: 4px; margin-top: 10px; }
+.move-controls button { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--accent-text); padding: 7px; }
+.move-controls button:disabled { opacity: .4; cursor: default; }
+.move-controls button[aria-pressed=true] { background: var(--accent-soft); }
+.el-options { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.props .opt-checks label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text); cursor: pointer; }
+.props .opt-checks input { display: inline-block; width: auto; margin: 0; accent-color: var(--accent); }
+@media (pointer: coarse) {
+  .prop-actions button { height: 40px; }
+  .case-row button { min-width: 40px; }
+  .props textarea, .props input { font-size: 16px; }
+}
+@media (hover: none) {
+  .props .small:active, .prop-actions button:not(:disabled):active { background: var(--hover); }
 }
