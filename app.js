@@ -351,7 +351,18 @@ function decisionHead(text, labels) {
  *  Switch: the diagonals meet at the start of the default (last) column, on top of a
  *          row of case labels; every column divider continues up to the diagonal. */
 function layoutDecisions(root = document.querySelector('#diagram')) {
-  root.querySelectorAll('.if > .head, .switch > .head').forEach((head) => {
+  // Inner heads first: their minimum widths can widen the outer ones. Repeat until nothing moves,
+  // otherwise an outer diagonal keeps the old width and runs past the frame.
+  const heads = [...root.querySelectorAll('.if > .head, .switch > .head')].reverse();
+  for (let pass = 0; pass < 4; pass++) {
+    const before = heads.map((h) => h.offsetWidth + 'x' + h.offsetHeight);
+    heads.forEach(layoutHead);
+    if (heads.every((h, i) => h.offsetWidth + 'x' + h.offsetHeight === before[i])) break;
+  }
+}
+
+function layoutHead(head) {
+  {
     const isSwitch = head.parentElement.classList.contains('switch');
     const row = head.nextElementSibling;
     const cols = [...row.querySelectorAll(':scope > .seq')];
@@ -420,7 +431,7 @@ function layoutDecisions(root = document.querySelector('#diagram')) {
         b.style.right = i === 1 ? '0' : '';
       }
     });
-  });
+  }
 }
 // Re-measure whenever the diagram's size changes (web font loaded, sidebar toggled, window resized)
 new ResizeObserver(() => layoutDecisions()).observe(document.querySelector('#diagram'));

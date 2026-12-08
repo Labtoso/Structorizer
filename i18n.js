@@ -17,7 +17,7 @@ const I18N = {
     'sidebar.size': 'Seitenleistenbreite',
     'image.format': 'Format',
     'image.font': 'Schriftgröße',
-    'image.width': 'Bildbreite (px)',
+    'image.width': 'Bildbreite',
     'image.invalidWidth': 'Bitte 128 bis 8192 ganze Pixel eingeben.',
     'image.light': 'Hell',
     'image.dark': 'Dunkel',
@@ -132,7 +132,7 @@ const I18N = {
     'sidebar.size': 'Sidebar width',
     'image.format': 'Format',
     'image.font': 'Font size',
-    'image.width': 'Width (px)',
+    'image.width': 'Image width',
     'image.invalidWidth': 'Enter a whole number from 128 to 8192.',
     'image.light': 'Light',
     'image.dark': 'Dark',
@@ -247,7 +247,7 @@ const I18N = {
     'sidebar.size': 'Largeur du panneau',
     'image.format': 'Format',
     'image.font': 'Taille du texte',
-    'image.width': 'Largeur (px)',
+    'image.width': 'Largeur',
     'image.invalidWidth': 'Saisissez un entier entre 128 et 8192.',
     'image.light': 'Clair',
     'image.dark': 'Sombre',
@@ -362,7 +362,7 @@ const I18N = {
     'sidebar.size': 'Larghezza del pannello',
     'image.format': 'Formato',
     'image.font': 'Dimensione testo',
-    'image.width': 'Larghezza (px)',
+    'image.width': 'Larghezza',
     'image.invalidWidth': 'Inserisci un intero tra 128 e 8192.',
     'image.light': 'Chiaro',
     'image.dark': 'Scuro',
@@ -471,6 +471,8 @@ const I18N = {
 
 /* Keys for the elements, options, Analyser and .nsd files */
 Object.assign(I18N.de, {
+  'appearance.mode': 'Modus', 'appearance.light': 'Hell', 'appearance.dark': 'Dunkel', 'appearance.accent': 'Akzentfarbe', 'appearance.custom': 'Eigene Farbe', 'appearance.background': 'Hintergrund',
+  'bg.plain': 'Schlicht', 'bg.dots': 'Punkte', 'bg.grid': 'Karo', 'bg.lines': 'Linien', 'bg.iso': 'Isometrisch',
   'action.help': 'Hilfe & Tastenkürzel', 'action.about': 'Über Structorizer', 'action.imprint': 'Impressum', 'help.title': 'Hilfe',
   'about.tagline': 'Struktogramme. Einfach. Im Browser.',
   'about.lead': 'Zeichne Nassi-Shneiderman-Diagramme per Drag &amp; Drop, bearbeite sie wie im klassischen Structorizer und sieh zu, wie dein Algorithmus Schritt für Schritt läuft.',
@@ -514,6 +516,8 @@ Object.assign(I18N.de, {
   'help.move': 'Ziehe einen Block an die gewünschte Stelle: obere Hälfte eines Elements = davor, untere Hälfte = danach. Auf die untere Hälfte eines Schleifen- oder If-Kopfs abgelegt, kommt er hinein (beim If in den Zweig unter dem Mauszeiger). Mit <kbd>Shift</kbd>+Klick wählst du mehrere benachbarte Elemente aus und verschiebst, kopierst oder löschst sie zusammen. Alt+↑ / Alt+↓ ändern die Reihenfolge.',
 });
 Object.assign(I18N.en, {
+  'appearance.mode': 'Mode', 'appearance.light': 'Light', 'appearance.dark': 'Dark', 'appearance.accent': 'Accent colour', 'appearance.custom': 'Custom colour', 'appearance.background': 'Background',
+  'bg.plain': 'Plain', 'bg.dots': 'Dots', 'bg.grid': 'Graph paper', 'bg.lines': 'Lined', 'bg.iso': 'Isometric',
   'action.help': 'Help & shortcuts', 'action.about': 'About Structorizer', 'action.imprint': 'Legal notice', 'help.title': 'Help',
   'about.tagline': 'Structograms. Simple. In your browser.',
   'about.lead': 'Draw Nassi-Shneiderman diagrams by drag &amp; drop, edit them like in the classic Structorizer and watch your algorithm run step by step.',
@@ -557,6 +561,8 @@ Object.assign(I18N.en, {
   'help.move': 'Drag a block where you want it: the upper half of an element means before it, the lower half after it. Dropped on the lower half of a loop or If head it goes inside (for an If into the branch under the pointer). <kbd>Shift</kbd>+click selects several neighbouring elements to move, copy or delete them together. Alt+↑ / Alt+↓ reorder.',
 });
 Object.assign(I18N.fr, {
+  'appearance.mode': 'Mode', 'appearance.light': 'Clair', 'appearance.dark': 'Sombre', 'appearance.accent': "Couleur d'accent", 'appearance.custom': 'Couleur personnalisée', 'appearance.background': 'Fond',
+  'bg.plain': 'Uni', 'bg.dots': 'Points', 'bg.grid': 'Quadrillé', 'bg.lines': 'Lignes', 'bg.iso': 'Isométrique',
   'action.help': 'Aide et raccourcis', 'action.about': 'À propos de Structorizer', 'action.imprint': 'Mentions légales', 'help.title': 'Aide',
   'for.var': 'Variable de comptage', 'for.from': 'Valeur de départ', 'for.to': 'Valeur finale', 'for.step': 'Pas',
   'case.labels': 'Valeurs (une par ligne)', 'case.defaultLabel': 'Libellé du cas par défaut',
@@ -587,6 +593,8 @@ Object.assign(I18N.fr, {
   'run.breakpoint': "Point d'arrêt atteint.",
 });
 Object.assign(I18N.it, {
+  'appearance.mode': 'Modalità', 'appearance.light': 'Chiaro', 'appearance.dark': 'Scuro', 'appearance.accent': 'Colore principale', 'appearance.custom': 'Colore personalizzato', 'appearance.background': 'Sfondo',
+  'bg.plain': 'Semplice', 'bg.dots': 'Punti', 'bg.grid': 'Quadretti', 'bg.lines': 'Righe', 'bg.iso': 'Isometrico',
   'action.help': 'Guida e scorciatoie', 'action.about': 'Informazioni su Structorizer', 'action.imprint': 'Note legali', 'help.title': 'Guida',
   'for.var': 'Variabile contatore', 'for.from': 'Valore iniziale', 'for.to': 'Valore finale', 'for.step': 'Passo',
   'case.labels': 'Valori (uno per riga)', 'case.defaultLabel': 'Etichetta del caso predefinito',

@@ -15,9 +15,9 @@
   <meta name="apple-mobile-web-app-title" content="Structorizer">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#ffffff">
-  <link rel="stylesheet" href="style.css?v=29">
-  <link rel="stylesheet" href="themes.css?v=5">
-  <script src="themes.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="themes.css?v=6">
+  <script src="themes.js?v=4"></script>
 </head>
 <body>
   <!-- Menu bar -->
@@ -184,14 +184,26 @@
 
   <dialog id="appearance" aria-labelledby="appearance-title">
     <header><h2 id="appearance-title" data-i18n="appearance">Design</h2><form method="dialog"><button class="appearance-close" data-i18n-title="common.close">×</button></form></header>
-    <div class="theme-grid">
-        <button type="button" data-choice="system"><span class="mini-editor" aria-hidden="true"><i></i><b></b></span><span data-i18n="appearance.system">System</span></button>
-        <button type="button" data-choice="studio"><span class="mini-editor" aria-hidden="true"><i></i><b></b></span><span>Studio</span></button>
-        <button type="button" data-choice="midnight"><span class="mini-editor" aria-hidden="true"><i></i><b></b></span><span>Midnight</span></button>
-        <button type="button" data-choice="lagoon"><span class="mini-editor" aria-hidden="true"><i></i><b></b></span><span>Lagoon</span></button>
-        <button type="button" data-choice="orchid"><span class="mini-editor" aria-hidden="true"><i></i><b></b></span><span>Orchid</span></button>
-        <button type="button" data-choice="ember"><span class="mini-editor" aria-hidden="true"><i></i><b></b></span><span>Ember</span></button>
-        <button type="button" data-choice="oled"><span class="mini-editor" aria-hidden="true"><i></i><b></b></span><span>OLED</span></button>
+    <h3 data-i18n="appearance.mode">Modus</h3>
+    <div class="seg" role="group">
+      <button type="button" data-mode-choice="light"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg><span data-i18n="appearance.light">Hell</span></button>
+      <button type="button" data-mode-choice="dark"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1Z"/></svg><span data-i18n="appearance.dark">Dunkel</span></button>
+      <button type="button" data-mode-choice="system"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5"/><path d="M5.5 14h5M8 11v3"/></svg><span data-i18n="appearance.system">System</span></button>
+    </div>
+    <h3 data-i18n="appearance.accent">Akzentfarbe</h3>
+    <div class="accent-presets"></div>
+    <div class="color-picker">
+      <div class="cp-field" tabindex="0" data-i18n-title="appearance.custom"><i></i></div>
+      <div class="cp-hue" tabindex="0"><i></i></div>
+      <div class="cp-row"><span class="cp-preview"></span><input class="cp-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex"></div>
+    </div>
+    <h3 data-i18n="appearance.background">Hintergrund</h3>
+    <div class="bg-grid">
+      <button type="button" data-bg="plain"><span></span><span data-i18n="bg.plain">Schlicht</span></button>
+      <button type="button" data-bg="dots"><span></span><span data-i18n="bg.dots">Punkte</span></button>
+      <button type="button" data-bg="grid"><span></span><span data-i18n="bg.grid">Karo</span></button>
+      <button type="button" data-bg="lines"><span></span><span data-i18n="bg.lines">Linien</span></button>
+      <button type="button" data-bg="iso"><span></span><span data-i18n="bg.iso">Isometrisch</span></button>
     </div>
   </dialog>
 
@@ -199,8 +211,8 @@
     <header><h2 id="imageTitle" data-i18n="action.image">Bild erstellen</h2><form method="dialog"><button class="appearance-close" data-i18n-title="common.close">×</button></form></header>
     <div class="image-options">
       <label><span data-i18n="image.format">Format</span><select id="imageFormat"><option>PNG</option><option>JPEG</option></select></label>
-      <label><span data-i18n="image.font">Schriftgröße</span><select id="imageFont"><option value="1">100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="2.5">250 %</option></select></label>
-      <label><span data-i18n="image.width">Bildbreite (px)</span><input type="number" id="imageWidth" value="1920" min="128" max="8192" step="1" required></label>
+      <label><span data-i18n="image.font">Schriftgröße</span><select id="imageFont"><option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="2.5">250 %</option></select></label>
+      <label><span data-i18n="image.width">Bildbreite</span><select id="imageWidth"><option value="1280" data-hint="1280 px">HD</option><option value="1920" selected data-hint="1920 px">Full HD</option><option value="2560" data-hint="2560 px">2K</option><option value="3840" data-hint="3840 px">4K</option><option value="7680" data-hint="7680 px">8K</option></select></label>
       <label><span data-i18n="appearance">Design</span><select id="imageMode"><option value="light" data-i18n="image.light">Hell</option><option value="dark" data-i18n="image.dark">Dunkel</option><option value="oled">OLED</option></select></label>
     </div>
     <div class="image-preview"><img id="imageResult" alt="" hidden></div>
@@ -260,11 +272,12 @@
   <input type="file" id="fileInput" accept=".json,.struct,.nsd" hidden>
 
   <script src="vendor/html2canvas/html2canvas.min.js" defer></script>
-  <script src="i18n.js?v=21"></script>
-  <script src="app.js?v=22"></script>
+  <script src="i18n.js?v=22"></script>
+  <script src="app.js?v=23"></script>
   <script src="codegen.js?v=2"></script>
   <script src="run.js?v=8"></script>
-  <script src="workspace.js?v=4"></script>
+  <script src="workspace.js?v=5"></script>
+  <script src="select.js?v=1"></script>
   <script src="samples.js?v=2"></script>
   <script src="analyser.js?v=1"></script>
   <script src="nsd.js?v=1"></script>
