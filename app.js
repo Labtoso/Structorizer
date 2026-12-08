@@ -631,9 +631,10 @@ function colorSwatches(current, onPick) {
 function setOption(key, value) {
   const sel = selection();
   if (!sel) return;
-  if (sel.nodes.every((n) => (n[key] ?? undefined) === (value || undefined))) return;
+  const nodes = key === 'collapsed' ? sel.nodes.filter((n) => childLists(n).length) : sel.nodes;
+  if (nodes.every((n) => (n[key] ?? undefined) === (value || undefined))) return;
   snapshot();
-  sel.nodes.forEach((n) => { if (value) n[key] = value; else delete n[key]; });
+  nodes.forEach((n) => { if (value) n[key] = value; else delete n[key]; });
   commit();
 }
 
@@ -690,7 +691,9 @@ function placeNode(...nodes) {
   extentId = nodes.length > 1 ? nodes[nodes.length - 1].id : null;
 }
 
+let selectionBeforeInsert = null;
 function insertNode(type, before = false) {
+  selectionBeforeInsert = { selectedId, extentId };
   snapshot();
   const node = createNode(type);
   const sel = selection();
@@ -892,18 +895,18 @@ function editText(id, isNew = false) {
   dlg.showModal();
   ta.focus();
   ta.select();
-  dlg.addEventListener('close', () => {
+  dlg.addEventListener('close', async () => {
     if (dlg.returnValue !== 'ok') {
       if (isNew) { // cancelled: drop the new element
         project = JSON.parse(past.pop());
         localizeProject(project);
-        selectedId = null;
-        extentId = null;
+        ({ selectedId, extentId } = selectionBeforeInsert || { selectedId: null, extentId: null });
+        if (selectedId && !find(selectedId)) { selectedId = null; extentId = null; }
         commit();
       }
       return;
     }
-    if (!isNew) snapshot();
+    const before = JSON.stringify(project);
     const text = ta.value.replace(/\s+$/, '');
     if (text || !node.auto) {
       if (text !== node.text) { node.text = text; node.auto = false; }
@@ -918,8 +921,16 @@ function editText(id, isNew = false) {
       const labels = $('#caseLabels').value.split('\n').map((l) => l.trim()).filter(Boolean);
       const def = node.cases[node.cases.length - 1];
       const old = node.cases.slice(0, -1);
-      node.cases = [...labels.map((label, i) => (old[i] ? { ...old[i], label, auto: false } : { label, body: [] })), def];
-      while (node.cases.length < 2) node.cases.unshift({ label: '1', body: [] });
+      // a branch keeps its content under the same label; renamed labels take the remaining branches in order
+      const free = old.filter((c) => !labels.includes(c.label));
+      const next = labels.map((label) => old.find((c) => c.label === label) || (free.length ? { ...free.shift(), label, auto: false } : { label, body: [] }));
+      if (free.some((c) => c.body.length)) {
+        const lost = free.filter((c) => c.body.length);
+        const n = lost.reduce((sum, c) => sum + c.body.length, 0);
+        if (!await ask(tr('case.removeAsk', { label: lost.map((c) => c.label).join(', '), n }), null, tr('common.remove'))) next.push(...lost);
+      }
+      node.cases = [...next, def];
+      while (node.cases.length < 2) node.cases.unshift({ label: String(node.cases.length), body: [] });
       const dl = $('#caseDefault').value.trim();
       if (dl && dl !== def.label) { def.label = dl; def.auto = false; }
     }
@@ -928,11 +939,17 @@ function editText(id, isNew = false) {
       while (node.threads.length < n) node.threads.push([]);
       if (node.threads.length > n) node.threads.length = n;
     }
+    if (!isNew && JSON.stringify(project) !== before) {
+      past.push(before);
+      if (past.length > 100) past.shift();
+      future = [];
+    }
     commit();
   }, { once: true });
 }
 
 $('#editText').addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey || e.target.dataset.multiline !== 'true')) {
     e.preventDefault();
     e.stopPropagation(); // don't trigger the diagram's Enter
@@ -1005,13 +1022,32 @@ function startMovePicker() {
 
 // context menu (right click / long press)
 
+function focusSelected() {
+  document.querySelector(`#diagram .el[data-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('#canvas').focus?.({ preventScroll: true });
+}
+
 function toggleOption(key) {
   const sel = selection();
-  if (sel) setOption(key, !sel.nodes.every((n) => n[key]));
+  if (!sel) return;
+  const nodes = key === 'collapsed' ? sel.nodes.filter((n) => childLists(n).length) : sel.nodes;
+  setOption(key, !nodes.every((n) => n[key]));
 }
 
 const INSERT_TYPES = ['instruction', 'if', 'switch', 'for', 'while', 'dowhile', 'forever', 'call', 'jump', 'parallel', 'try'];
 const INSERT_KEYS = { instruction: 'F5', if: 'F6', for: 'F7', while: 'F8', dowhile: 'F9', switch: 'F10', call: 'F11', jump: 'F12', try: 'Ctrl+F5', parallel: 'Ctrl+F6', forever: 'Ctrl+F7' };
+
+// submenus are fixed so the main menu may scroll; keep them inside the window
+function placeSub(wrap) {
+  if (matchMedia('(pointer: coarse)').matches) return;
+  const list = wrap.querySelector('.ctx-list');
+  const r = wrap.getBoundingClientRect();
+  const w = list.offsetWidth || 240;
+  const h = list.offsetHeight || 380;
+  const right = r.right + 4 + w <= innerWidth - 8;
+  list.style.left = `${right ? r.right + 4 : Math.max(8, r.left - w - 4)}px`;
+  list.style.top = `${Math.max(8, Math.min(r.top - 6, innerHeight - h - 8))}px`;
+}
 
 function closeContextMenu() {
   const menu = $('#ctxMenu');
@@ -1027,7 +1063,7 @@ function openContextMenu(x, y, byKeyboard = false) {
   const menu = $('#ctxMenu');
   menu.replaceChildren();
   const nodes = sel.nodes;
-  const all = (key) => nodes.every((n) => n[key]);
+  const all = (key) => (key === 'collapsed' ? nodes.filter((n) => childLists(n).length) : nodes).every((n) => n[key]);
   const item = (label, run, { key = '', disabled = false, checked = null } = {}) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1046,8 +1082,16 @@ function openContextMenu(x, y, byKeyboard = false) {
     wrap.className = 'ctx-sub';
     const head = item(label, () => {});
     head.setAttribute('aria-haspopup', 'menu');
-    head.querySelector('kbd').textContent = '›';
-    head.onclick = (e) => { e.stopPropagation(); wrap.classList.toggle('open'); };
+    head.querySelector('kbd').remove();
+    head.insertAdjacentHTML('beforeend', '<span class="ctx-arrow" aria-hidden="true">›</span>');
+    head.onclick = (e) => {
+      e.stopPropagation();
+      menu.querySelectorAll('.ctx-sub.open').forEach((o) => { if (o !== wrap) o.classList.remove('open'); });
+      wrap.classList.toggle('open');
+      placeSub(wrap);
+      if (wrap.classList.contains('open')) list.scrollIntoView({ block: 'nearest' });
+    };
+    wrap.addEventListener('mouseenter', () => placeSub(wrap));
     const list = document.createElement('div');
     list.className = 'ctx-list';
     list.setAttribute('role', 'menu');
@@ -1090,11 +1134,11 @@ function openContextMenu(x, y, byKeyboard = false) {
   menu.append(colors);
 
   menu.hidden = false;
-  const place = () => {
-    const r = menu.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`;
-    menu.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
-    menu.classList.toggle('flip', x + r.width + 240 > innerWidth);
+  const place = () => { // offset sizes: the opening animation must not affect the measurement
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    menu.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, innerHeight - h - 8))}px`;
   };
   place();
   requestAnimationFrame(place);
@@ -1115,7 +1159,8 @@ $('#canvas').addEventListener('scroll', closeContextMenu);
 $('#ctxMenu').addEventListener('keydown', (e) => {
   const items = [...$('#ctxMenu').querySelectorAll('button:not(:disabled)')].filter((b) => b.offsetParent);
   const i = items.indexOf(document.activeElement);
-  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeContextMenu(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeContextMenu(); focusSelected(); return; }
+  if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Enter', ' ', 'Tab'].includes(e.key)) { e.stopPropagation(); closeContextMenu(); return; }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault(); e.stopPropagation();
     items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
@@ -1698,6 +1743,7 @@ $('#collapseBtn').onclick = () => {
 const hasTextSelection = () => !!window.getSelection()?.toString();
 
 document.addEventListener('keydown', (e) => {
+  if (!$('#ctxMenu').hidden && !e.target.closest?.('#ctxMenu')) closeContextMenu();
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   const dialogOpen = document.querySelector('dialog[open]');
   const mod = e.ctrlKey || e.metaKey;
