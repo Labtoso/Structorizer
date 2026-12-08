@@ -31,4 +31,4 @@ GitHub Pages: Settings → Pages → Deploy from branch → `main` / `(root)`.
 ## Third-party code
 
 - [html2canvas](https://html2canvas.hertzen.com/) (MIT), in `vendor/html2canvas`
-- Fonts Instrument Sans, Bree Serif, Anton and Quicksand (SIL Open Font License 1.1), in `vendor/fonts`
+- The interface uses the system font of the operating system; no web fonts are loaded

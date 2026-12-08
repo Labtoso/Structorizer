@@ -75,7 +75,7 @@
 .welcome-actions { padding: clamp(18px, 3vw, 32px); }
 .welcome-cover { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 28px 22px; background-color: var(--cover); color: white; background-image: radial-gradient(#ffffff26 1px, transparent 1px); background-size: 15px 15px; }
 .welcome-brand { display: flex; align-items: center; gap: 9px; font-size: 22px; letter-spacing: -.055em; font-weight: 700; }
-.cover-diagram { font: 500 clamp(12px, 1.3vw, 15px)/1.6 "Instrument Sans", sans-serif; color: var(--highlight); width: 100%; border: 1px solid currentColor; background: var(--cover); box-shadow: 6px 6px 0 color-mix(in srgb, var(--highlight) 24%, transparent); }
+.cover-diagram { font: 500 clamp(12px, 1.3vw, 15px)/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--highlight); width: 100%; border: 1px solid currentColor; background: var(--cover); box-shadow: 6px 6px 0 color-mix(in srgb, var(--highlight) 24%, transparent); }
 .cover-diagram > *, .cover-diagram section span { display: block; padding: 8px 12px; }
 .cover-diagram > * + *, .cover-diagram section span { border-top: 1px solid currentColor; }
 .cover-diagram > :first-child { color: var(--cover); background: var(--highlight); font-weight: 700; }
