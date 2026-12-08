@@ -1,7 +1,6 @@
 'use strict';
-/* Offline support: the app shell is cached on install; pages are fetched fresh
-   when online (cache as fallback), other files are served from the cache and
-   refreshed in the background. Bump VERSION whenever a precached file changes. */
+// pages network first, everything else stale-while-revalidate.
+// bump VERSION when a precached file changes
 
 const VERSION = 'v30';
 const CACHE = `structorizer-${VERSION}`;
@@ -21,7 +20,7 @@ const SHELL = [
   'run.js?v=8',
   'samples.js?v=2',
   'analyser.js?v=1',
-  'nsd.js?v=1',
+  'nsd.js?v=2',
   'favicon.svg?v=2',
   'manifest.webmanifest',
   'icons/icon-192.png',
@@ -51,7 +50,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return;
 
   if (req.mode === 'navigate') {
-    // network first, so a new version shows up right away when online
+    // network first so updates show up right away
     e.respondWith(
       fetch(req)
         .then((res) => { put(req, res.clone()); return res; })

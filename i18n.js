@@ -1,9 +1,6 @@
 'use strict';
 
-/* =========================================================
-   Translations. To add a language: add it to LANGS and I18N.
-   Missing keys fall back to English.
-   ========================================================= */
+// to add a language, add it to LANGS and I18N. missing keys fall back to English
 
 const LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano' };
 
@@ -469,7 +466,7 @@ const I18N = {
   },
 };
 
-/* Keys for the elements, options, Analyser and .nsd files */
+// elements, options, Analyser, .nsd
 Object.assign(I18N.de, {
   'appearance.mode': 'Modus', 'appearance.light': 'Hell', 'appearance.dark': 'Dunkel', 'appearance.accent': 'Akzentfarbe', 'appearance.custom': 'Eigene Farbe', 'appearance.background': 'Hintergrund',
   'bg.plain': 'Schlicht', 'bg.dots': 'Punkte', 'bg.grid': 'Karo', 'bg.paper': 'Papier', 'bg.aurora': 'Polarlicht', 'bg.iso': 'Isometrisch',
@@ -646,22 +643,20 @@ function savedLanguage() {
   } catch { return null; }
 }
 
-// English unless the visitor has picked another language (start dialog or menu)
+// English unless another language was picked
 const DEFAULT_LANG = 'en';
 
 let lang = savedLanguage() || DEFAULT_LANG;
 
 function saveLanguage() {
-  try { localStorage.setItem(LANGUAGE_KEY, lang); } catch { /* Memory-only session. */ }
+  try { localStorage.setItem(LANGUAGE_KEY, lang); } catch { /* ignore */ }
 }
 
-/** Translate a key; {placeholders} are filled from params. */
 function tr(key, params = {}) {
   const text = I18N[lang][key] ?? I18N.en[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (m, name) => (name in params ? params[name] : m));
 }
 
-/** Translate everything in the static HTML. */
 function translatePage() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n); });

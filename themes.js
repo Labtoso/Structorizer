@@ -1,6 +1,4 @@
-/* Design: light or dark mode, an accent colour (a preset or any colour from the picker)
-   and the canvas background. Dark mode always uses the same very dark grey.
-   Stored in localStorage; runs before the page is drawn so nothing flashes. */
+// mode, accent colour and background. runs before first paint to avoid a flash
 (() => {
   const KEY = 'structorizer.design';
   const PRESETS = [
@@ -16,18 +14,18 @@
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved) state = { ...state, ...saved };
-    else { // earlier versions stored a theme name
+    else { // old versions stored a theme name
       const old = localStorage.getItem('structorizer.appearance');
       const map = { studio: ['light', '#4154be'], midnight: ['dark', '#7776d9'], lagoon: ['light', '#007366'], orchid: ['light', '#963b83'], ember: ['dark', '#b85c34'], oled: ['dark', '#297854'] };
       if (map[old]) state = { ...state, mode: map[old][0], accent: map[old][1] };
     }
-  } catch { /* storage can be disabled */ }
+  } catch { /* ignore */ }
 
-  if (state.bg === 'lines') state.bg = 'paper'; // "lined" was replaced by the paper texture
+  if (state.bg === 'lines') state.bg = 'paper'; // "lines" is gone
   if (!BACKGROUNDS.includes(state.bg)) state.bg = 'dots';
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* keep for this session */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ } };
 
-  /* ---------- colour helpers ---------- */
+  // colour helpers
   const hexToRgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const rgbToHex = (r, g, b) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
   function hsvToHex(h, s, v) {
@@ -53,7 +51,7 @@
     root.dataset.mode = dark ? 'dark' : 'light';
     root.dataset.bg = BACKGROUNDS.includes(state.bg) ? state.bg : 'dots';
     root.style.setProperty('--brand', state.accent);
-    // text on accent-coloured buttons stays readable for light custom colours too
+    // readable text on light custom accents
     root.style.setProperty('--on-accent', luminance(state.accent) > 0.45 ? '#16181c' : '#ffffff');
     const surface = getComputedStyle(root).getPropertyValue('--surface').trim();
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -61,7 +59,7 @@
     syncDialog();
   }
 
-  /* ---------- dialog ---------- */
+  // dialog
   let picker = null;
 
   function syncDialog() {
@@ -85,7 +83,7 @@
     apply();
   }
 
-  /** Colour picker: saturation / brightness field, hue bar and a hex field. */
+  // colour picker: s/v field, hue bar, hex input
   function buildPicker(box) {
     const field = box.querySelector('.cp-field');
     const fieldDot = field.querySelector('i');

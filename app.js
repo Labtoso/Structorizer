@@ -1,12 +1,8 @@
 'use strict';
 
-/* =========================================================
-   Structorizer v2 – plain JS, no build step.
-   Data model:
-     project = { title, active, diagrams: [{ name, body: [node] }] }
-     node    = { id, type, text, body? , yes?, no?, cases?: [{ label, body }], threads?,
-                 catch?, fin? (try), comment?, color?, disabled?, collapsed?, breakpoint? }
-   ========================================================= */
+/* project = { title, active, diagrams: [{ name, body: [node] }] }
+   node    = { id, type, text, body?, yes?, no?, cases?: [{ label, body }], threads?,
+                    catch?, fin? (try), comment?, color?, disabled?, collapsed?, breakpoint? } */
 
 const STORAGE_KEY = 'structorizer-v2';
 const $ = (sel) => document.querySelector(sel);
@@ -34,12 +30,12 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = true;
 });
 let selectedId = null;
-let extentId = null; // other end of a selected range of neighbours (Shift+click), or null
+let extentId = null; // other end of a Shift+click range
 let past = [];
 let future = [];
-let runner = null; // step-through run in progress (run.js)
+let runner = null; // see run.js
 
-/* ---------------- model helpers ---------------- */
+// model helpers
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -63,7 +59,7 @@ function childLists(node) {
   return [];
 }
 
-/** Find node by id -> { node, list, index } */
+// -> { node, list, index }
 function find(id, list = diagram().body) {
   for (let i = 0; i < list.length; i++) {
     if (list[i].id === id) return { node: list[i], list, index: i };
@@ -81,7 +77,7 @@ function containsList(node, list) {
 
 const diagram = () => project.diagrams[project.active];
 
-/* ---------------- history & persistence ---------------- */
+// history & persistence
 
 function snapshot() {
   past.push(JSON.stringify(project));
@@ -89,7 +85,7 @@ function snapshot() {
   future = [];
 }
 
-/** For text fields: take one snapshot on the first change after focusing. */
+// text fields: one undo snapshot per focus
 function snapshotOnce(input) {
   let taken = false;
   input.addEventListener('focus', () => { taken = false; });
@@ -100,7 +96,7 @@ function commit() {
   document.title = `${project.title} – Structorizer`;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(project)); } catch (e) { /* ignore */ }
   render();
-  if (runner?.done) renderRunState(); // Back after the end of a run is only possible while unchanged
+  if (runner?.done) renderRunState(); // stepping back after the end only works while unchanged
 }
 
 function undo() {
@@ -140,8 +136,7 @@ function newProject(title) {
   });
 }
 
-/** Put all text the user has not changed into the current language.
- *  Projects saved before translations existed were German and have no auto flags. */
+// projects from before the translations are German and have no auto flags
 function localizeProject(p) {
   const de = I18N.de;
   p.auto ??= p.title === de['project.default'];
@@ -192,11 +187,11 @@ function applyLanguage() {
   });
 }
 
-/* ---------------- rendering ---------------- */
+// rendering
 
 const targetOf = new WeakMap(); // DOM element -> { list, index } (element or empty sequence)
 
-let selectedSet = new Set(); // ids of the selected elements (one, or a range of neighbours)
+let selectedSet = new Set(); // one id, or a range of neighbours
 
 function render() {
   closeMovePicker();
@@ -248,7 +243,7 @@ function renderNode(node) {
   if (selectedSet.has(node.id)) el.classList.add('selected');
   decorate(el, node);
 
-  // collapsed: only the first line of the text, the content is hidden
+  // collapsed: first line only
   if (node.collapsed && childLists(node).length) {
     el.classList.add('collapsed');
     const first = (node.text || '').split('\n')[0] || tr(`el.${node.type}.name`);
@@ -318,7 +313,6 @@ function renderNode(node) {
   return el;
 }
 
-/** Look of the element's options: colour, comment, disabled, breakpoint. */
 function decorate(el, node) {
   if (node.color) { el.dataset.color = node.color; el.style.setProperty('--el-color', `#${node.color}`); }
   if (node.disabled) el.classList.add('disabled');
@@ -326,7 +320,6 @@ function decorate(el, node) {
   if (node.comment) { el.classList.add('has-comment'); el.title = node.comment; }
 }
 
-/** Top / bottom bar of a parallel block: diagonals in both corners (one bar per thread split). */
 function parallelBar(text, pos) {
   const bar = label(text, `par ${pos}`);
   const d = pos === 'top' ? ['M0 0L10 10', 'M10 0L0 10'] : ['M0 10L10 0', 'M0 0L10 10'];
@@ -345,14 +338,12 @@ function decisionHead(text, labels) {
   return head;
 }
 
-/** Columns size to their content, so the diagonals and branch labels are placed
- *  after layout using the real column boundaries.
- *  If:     two diagonals meeting at the bottom between "wahr" and "falsch".
- *  Switch: the diagonals meet at the start of the default (last) column, on top of a
- *          row of case labels; every column divider continues up to the diagonal. */
+/* Columns size to their content, so diagonals and branch labels are placed after layout.
+   Switch: the diagonals meet at the start of the default (last) column, above a row of
+   case labels; every column divider goes up to the diagonal. */
 function layoutDecisions(root = document.querySelector('#diagram')) {
-  // Inner heads first: their minimum widths can widen the outer ones. Repeat until nothing moves,
-  // otherwise an outer diagonal keeps the old width and runs past the frame.
+  // inner heads first, they can widen the outer ones. repeat until stable, otherwise an
+  // outer diagonal keeps the old width and runs past the frame
   const heads = [...root.querySelectorAll('.if > .head, .switch > .head')].reverse();
   for (let pass = 0; pass < 4; pass++) {
     const before = heads.map((h) => h.offsetWidth + 'x' + h.offsetHeight);
@@ -368,7 +359,7 @@ function layoutHead(head) {
     const cols = [...row.querySelectorAll(':scope > .seq')];
     const branches = [...head.querySelectorAll('.branch')];
 
-    // Switch: each case column is at least as wide as its label
+    // case columns at least as wide as their label
     if (isSwitch) {
       branches.forEach((b) => { b.style.width = ''; }); // measure natural label width
       cols.forEach((c, i) => { c.style.minWidth = `${Math.min(branches[i].scrollWidth + 14, 240)}px`; });
@@ -388,13 +379,13 @@ function layoutHead(head) {
       divider.setAttribute('aria-valuenow', Math.round(100 * split / w));
     }
     const band = isSwitch ? Math.max(...branches.map((b) => b.offsetHeight)) + 6 : 0;
-    // Height so that the condition stays above both diagonals (it used to be crossed by them)
+    // keep the condition above both diagonals
     const cond = head.querySelector('.cond');
     const range = document.createRange();
     range.selectNodeContents(cond);
     const t = range.getBoundingClientRect();
     const em = parseFloat(getComputedStyle(head).fontSize) || 16;
-    // the triangle needs room beside the text: the head is at least ~1.6 × as wide as the condition
+    // head at least ~1.6x as wide as the condition, the triangle needs room
     const minW = Math.ceil(t.width * 1.6 + 2 * em);
     if (parseFloat(head.style.minWidth || 0) !== minW) head.style.minWidth = `${minW}px`;
     const below = (isSwitch ? 0 : branches[0]?.offsetHeight || 0); // If: room for "true" / "false"
@@ -405,7 +396,7 @@ function layoutHead(head) {
       const top = t.bottom - base.top + 0.25 * em;
       if (xl > 0 && xl < split) need = Math.max(need, (top * split) / xl);
       if (xr < w && xr > split) need = Math.max(need, (top * (w - split)) / (w - xr));
-      need = Math.min(need, 8 * top); // very wide texts: keep it bounded
+      need = Math.min(need, 8 * top); // cap for very wide texts
     }
     const height = Math.ceil(need + Math.max(band, below));
     if (Math.abs(head.offsetHeight - height) > 1) head.style.height = `${height}px`;
@@ -422,7 +413,7 @@ function layoutHead(head) {
 
     branches.forEach((b, i) => {
       if (isSwitch) {
-        // centered in its own cell of the label row
+        // centred in its cell of the label row
         b.style.left = `${edges[i].left}px`;
         b.style.width = `${edges[i].right - edges[i].left}px`;
         b.style.right = '';
@@ -433,12 +424,12 @@ function layoutHead(head) {
     });
   }
 }
-// Re-measure whenever the diagram's size changes (web font loaded, sidebar toggled, window resized)
+// re-measure on resize (web font loaded, sidebar toggled, window resized)
 new ResizeObserver(() => layoutDecisions()).observe(document.querySelector('#diagram'));
 document.fonts?.ready.then(() => layoutDecisions());
 
-// A saved proportion belongs to the If node, so nested diagrams, undo and
-// file/image exports use the same layout. Older files keep automatic sizing.
+// the proportion is stored on the If node so undo and exports keep it;
+// older files have none and size automatically
 function addBranchDivider(row, node) {
   const first = row.firstElementChild;
   const grip = document.createElement('div');
@@ -452,8 +443,7 @@ function addBranchDivider(row, node) {
   grip.setAttribute('aria-valuemax', '100');
   row.append(grip);
 
-  // Without a saved proportion both branches get the same width where their content allows,
-  // so the tip of the triangle sits in the middle.
+  // no saved proportion: equal widths where possible, so the tip sits in the middle
   function display(ratio) {
     first.style.flex = Number.isFinite(ratio) && ratio > 0 && ratio < 1
       ? '0 1 ' + (ratio * 100) + '%' : '1 1 0';
@@ -515,7 +505,7 @@ function addBranchDivider(row, node) {
     preview(first.getBoundingClientRect().right + (event.key === 'ArrowLeft' ? -step : step));
     finish(true);
   };
-  // double click: tip of the triangle exactly in the middle
+  // double click resets to the middle
   grip.addEventListener('dblclick', () => {
     if (node.splitRatio === 0.5) return;
     snapshot();
@@ -541,7 +531,7 @@ function renderTabs() {
   const tabs = $('#tabs');
   tabs.replaceChildren();
   project.diagrams.forEach((d, i) => {
-    // A tab is a container with two real buttons (name + close); buttons can't be nested.
+    // not a button itself, buttons can't be nested
     const t = document.createElement('div');
     t.className = 'tab' + (i === project.active ? ' active' : '');
     const name = document.createElement('button');
@@ -578,7 +568,7 @@ function renderTabs() {
   });
 }
 
-/** In-app replacement for prompt()/confirm(). Resolves with the text (or true), or null when cancelled. */
+// replaces prompt()/confirm(); resolves to the text (or true), null on cancel
 function ask(title, value = null, okLabel = 'OK') {
   const dlg = $('#askDialog');
   const input = $('#askInput');
@@ -613,15 +603,13 @@ async function renameDiagram(i) {
   commit();
 }
 
-/* ---------------- edit commands ----------------
-   As in the original there is no property panel: elements are edited in a dialog
-   (double click / Enter) and the other commands sit in the menus and the context menu. */
+// edit commands (no property panel: text in the dialog, the rest in the menus)
 
 function renderProps() {
   updateEditActions();
 }
 
-/* Element colours, as in the original's toolbar */
+// same colours as the original's toolbar
 const COLORS = ['', 'ff8080', 'ffff80', '80ff80', '80ffff', '0080ff', 'ff80c0', 'c0c0c0', 'ff8000', '8080ff'];
 
 function colorSwatches(current, onPick) {
@@ -640,7 +628,6 @@ function colorSwatches(current, onPick) {
   });
 }
 
-/** Change one option of every selected element (colour, disabled, collapsed, breakpoint). */
 function setOption(key, value) {
   const sel = selection();
   if (!sel) return;
@@ -650,10 +637,9 @@ function setOption(key, value) {
   commit();
 }
 
-/* ---------------- selection & deletion ---------------- */
+// selection & deletion
 
-/** The selected block: one element, or neighbours in the same branch selected with Shift
- *  (as in the original). -> { list, index, count, nodes, node (the one shown in the panel) } */
+// -> { list, index, count, nodes, node }
 function selection() {
   const hit = selectedId && find(selectedId);
   if (!hit) return null;
@@ -663,7 +649,7 @@ function selection() {
   return { list: hit.list, index, count, nodes: hit.list.slice(index, index + count), node: hit.node };
 }
 
-/** The block that a drag of this element moves: the whole selection if the element is part of it. */
+// dragging a selected element drags the whole selection
 function blockOf(id) {
   const sel = selection();
   if (sel && sel.nodes.some((n) => n.id === id)) return sel;
@@ -671,7 +657,7 @@ function blockOf(id) {
   return hit && { list: hit.list, index: hit.index, count: 1, nodes: [hit.node], node: hit.node };
 }
 
-/** Show the selection: only toggles classes, no re-render, so double clicks keep their target. */
+// classes only, a re-render would break double clicks
 function markSelection() {
   selectedSet = new Set((selection()?.nodes || []).map((n) => n.id));
   document.querySelectorAll('#diagram .el.selected').forEach((el) => el.classList.remove('selected'));
@@ -687,7 +673,6 @@ function select(id) {
   renderProps();
 }
 
-/** Shift+click / Shift+arrow: select everything from the selected element to this neighbour. */
 function extendSelection(id) {
   const hit = selectedId && find(selectedId);
   if (!hit || !hit.list.some((n) => n.id === id)) { select(id); return; }
@@ -697,7 +682,6 @@ function extendSelection(id) {
   renderProps();
 }
 
-/** Put nodes after the selected block (or at the end of the diagram) and select them. */
 function placeNode(...nodes) {
   const sel = selection();
   if (sel) sel.list.splice(sel.index + sel.count, 0, ...nodes);
@@ -706,8 +690,6 @@ function placeNode(...nodes) {
   extentId = nodes.length > 1 ? nodes[nodes.length - 1].id : null;
 }
 
-/** Insert a new element after (or with before = true: before) the selection, or at the end,
- *  and open its editor, as the insert commands of the original do. */
 function insertNode(type, before = false) {
   snapshot();
   const node = createNode(type);
@@ -721,16 +703,13 @@ function insertNode(type, before = false) {
   editText(node.id, true);
 }
 
-/* ---------------- copy & paste ----------------
-   The clipboard holds one element (with everything inside it). It is kept in
-   localStorage so it also works across browser tabs and after a reload. */
+// copy & paste. kept in localStorage so it works across tabs and reloads
 
 const CLIP_KEY = 'structorizer-clipboard';
 let clipboard = null; // JSON of the copied node
 try { clipboard = localStorage.getItem(CLIP_KEY); } catch (e) { /* ignore */ }
 window.addEventListener('storage', (e) => { if (e.key === CLIP_KEY) { clipboard = e.newValue; updateEditActions(); } });
 
-/** Deep copy of a node with fresh ids, so the copy is independent of the original. */
 function cloneNode(node) {
   const copy = JSON.parse(JSON.stringify(node));
   const renew = (n) => { n.id = uid(); childLists(n).forEach((l) => l.forEach(renew)); };
@@ -768,7 +747,6 @@ function duplicateSelected() {
   commit();
 }
 
-/** Enable / disable the edit commands that need a selection or a clipboard. */
 function updateEditActions() {
   const sel = !!(project && selectedId && find(selectedId));
   document.querySelectorAll('[data-action="copy"], [data-action="cut"], [data-action="duplicate"], [data-action="delete"]')
@@ -791,8 +769,7 @@ $('#diagram').addEventListener('click', (e) => {
   if (el && e.shiftKey && selectedId) extendSelection(el.dataset.id);
   else select(el ? el.dataset.id : null);
 });
-/* Keyboard as in the original: ↑ / ↓ previous / next element, ← the enclosing one,
-   → the first one inside, Shift+↑ / ↓ extends the selection within the branch. */
+// ↑/↓ previous/next, ← parent, → first child, Shift+↑/↓ extends within the branch
 function navigate(key, extend) {
   const all = [...document.querySelectorAll('#diagram .el')];
   if (!all.length) return;
@@ -819,7 +796,6 @@ function editSelected() {
   if (selectedId) editText(selectedId);
 }
 
-/** Open every collapsed element of the diagram. */
 function expandAll() {
   const nodes = [];
   walkNodes(diagram().body, (n) => { if (n.collapsed) nodes.push(n); });
@@ -832,7 +808,7 @@ function expandAll() {
 $('#diagram').addEventListener('dblclick', (e) => {
   const el = e.target.closest('.el');
   const empty = e.target.closest('.seq.empty');
-  if (empty && (!el || el.contains(empty))) { // the original: "Add new instruction …" into the empty branch
+  if (empty && (!el || el.contains(empty))) { // empty branch: add a new instruction
     const target = targetOf.get(empty);
     if (!target) return;
     snapshot();
@@ -849,10 +825,7 @@ $('#diagram').addEventListener('dblclick', (e) => {
   editSelected();
 });
 
-/* ---------------- element editor ----------------
-   As in the original Structorizer: double click or Enter opens a dialog with the text,
-   the comment and the options (For loops with separate fields, Case with its branch labels).
-   A new element opens the dialog right away; Cancel then removes it again. */
+// element editor. a new element opens it right away and is removed again on Cancel
 
 const MULTILINE = new Set(['instruction', 'call']); // Enter adds a line; elsewhere Enter saves
 const FOR_WORDS = { de: ['bis', 'schritt'], en: ['to', 'step'], fr: ['à', 'pas'], it: ['a', 'passo'] };
@@ -871,14 +844,14 @@ function editText(id, isNew = false) {
   const ta = $('#editText');
   $('#editTitle').textContent = tr(isNew ? 'edit.titleNew' : 'edit.titleEdit', { el: tr(`el.${node.type}.name`) });
   $('#editLabel').textContent = tr(`field.${node.type}`);
-  // a new element starts empty (its default text is shown as a hint), like in the original
+  // new elements start empty, default text only as placeholder
   const blank = node.auto && node.type !== 'for';
   ta.value = blank ? '' : node.text;
   ta.placeholder = blank ? node.text : '';
   ta.rows = MULTILINE.has(node.type) ? 4 : 2;
   ta.dataset.multiline = MULTILINE.has(node.type);
 
-  // For: counter, start, end, step kept in step with the text
+  // For: fields kept in sync with the text
   const isFor = node.type === 'for';
   $('#editFor').hidden = !isFor;
   const fields = ['#forVar', '#forFrom', '#forTo', '#forStep'].map((q) => $(q));
@@ -921,7 +894,7 @@ function editText(id, isNew = false) {
   ta.select();
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'ok') {
-      if (isNew) { // cancelled: the new element is not inserted
+      if (isNew) { // cancelled: drop the new element
         project = JSON.parse(past.pop());
         localizeProject(project);
         selectedId = null;
@@ -962,21 +935,19 @@ function editText(id, isNew = false) {
 $('#editText').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey || e.target.dataset.multiline !== 'true')) {
     e.preventDefault();
-    e.stopPropagation(); // the diagram's own Enter (edit) must not see it
+    e.stopPropagation(); // don't trigger the diagram's Enter
     $('#editDialog').close('ok');
   }
 });
 
 $('#canvas').addEventListener('click', (e) => { if (e.target.id === 'canvas') select(null); });
 
-/* Move a whole subtree to a boundary between siblings. Index refers to the
-   destination before removal, including for a move within the same list. */
+// index is the destination before removal, also within the same list
 function canMove(src, list, index) {
   if (!src || src.nodes.some((n) => containsList(n, list))) return false;
   return src.list !== list || index < src.index || index > src.index + src.count;
 }
 
-/** src: a block as returned by selection() / blockOf() */
 function moveBlock(src, list, index) {
   if (!canMove(src, list, index)) return;
   snapshot();
@@ -997,8 +968,7 @@ function nudge(direction) {
   moveBlock(src, src.list, to);
 }
 
-/* "Move …" from the context menu: every place the block may go gets a "Place here" button
-   (mainly for touch screens, where dragging a long way is awkward). Esc cancels. */
+// "Move …" in the context menu, mostly for touch. Esc cancels
 let movePicking = false;
 function closeMovePicker() {
   if (!movePicking) return;
@@ -1033,7 +1003,7 @@ function startMovePicker() {
   else closeMovePicker();
 }
 
-/* ---------------- context menu (right click / long press), as in the original ---------------- */
+// context menu (right click / long press)
 
 function toggleOption(key) {
   const sel = selection();
@@ -1162,7 +1132,7 @@ $('#ctxMenu').addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------------- drag & drop ---------------- */
+// drag & drop
 
 let dragData = null;      // { type } for new elements or { id } for moves
 let dropTarget = null;    // { list, index }
@@ -1177,7 +1147,7 @@ document.querySelectorAll('.tool').forEach((tool) => {
     e.dataTransfer.effectAllowed = 'copy';
     document.body.classList.add('dragging');
   });
-  // click: insert after the selected element (Shift: before) and edit it, as in the original
+  // click: insert after the selection (Shift: before) and edit
   tool.addEventListener('click', (e) => insertNode(tool.dataset.type, e.shiftKey));
   tool.addEventListener('contextmenu', (e) => { e.preventDefault(); showElementInfo(tool.dataset.type); });
 });
@@ -1204,20 +1174,17 @@ function clearIndicator() {
   indicator = null;
 }
 
-/** The rendered sequence of a list (a branch, a loop body, the diagram itself). */
 function seqOf(list) {
   return [...document.querySelectorAll('#diagram .seq')].find((q) => targetOf.get(q)?.list === list);
 }
 
-/** Column (branch / thread) of a row of columns under the pointer. */
 function columnAt(row, x) {
   const seqs = [...row.querySelectorAll(':scope > .seq')];
   return seqs.find((q) => x < q.getBoundingClientRect().right) || seqs[seqs.length - 1];
 }
 
-/** Where a drop on a part of a structured element (head, bar, foot) lands, like in the original:
- *  the upper half of a part means before the element, the lower half of a head means inside at
- *  the top of the (pointed at) branch; the upper half of a foot means at the end of the last branch. */
+/* drop on a head, bar or foot: upper half = before the element, lower half of a head = top of
+   the branch under the pointer, upper half of a foot = end of the last branch */
 function dropOnPart(el, part, x, y) {
   const t = targetOf.get(el);
   const r = part.getBoundingClientRect();
@@ -1246,12 +1213,11 @@ function dropOnPart(el, part, x, y) {
   return upper ? before : after;
 }
 
-/** Work out where the dragged item would land for the element under the pointer.
- *  Shows the insertion marker and returns true when dropping there is allowed. */
+// shows the marker, returns false if the drop is not allowed
 function updateDrop(under, clientX, clientY) {
   if (!dragData) return false;
   const empty = under.closest('.seq.empty');
-  // Unoccupied space at the bottom of any sequence appends inside that branch.
+  // free space below a sequence appends to it
   const end = !empty && under.matches('.seq') ? under : null;
   const el = !end && !empty && under.closest('.el');
   let target = null;
@@ -1276,7 +1242,7 @@ function updateDrop(under, clientX, clientY) {
     }
   }
   dropTarget = target;
-  // marker: the empty branch lights up, otherwise a bar above / below the neighbouring element
+  // empty branch lights up, otherwise a bar above / below the neighbour
   const seq = seqOf(target.list);
   const items = seq ? [...seq.children].filter((c) => c.classList.contains('el')) : [];
   let mark = seq;
@@ -1331,11 +1297,8 @@ function endDrag() {
 }
 document.addEventListener('dragend', endDrag);
 
-/* ---------------- touch: drag & drop and double tap (iPad, phones) ----------------
-   Native HTML drag & drop is unreliable with fingers, so touches are handled here:
-   - diagram elements: press and hold briefly, then drag
-   - palette elements: hold, or slide sideways towards the diagram (vertical = scroll)
-   A floating copy follows the finger; the drop logic is shared with the mouse. */
+// touch. native drag & drop is unreliable with fingers: hold to drag, palette items
+// can also be slid sideways (vertical = scroll). drop logic is shared with the mouse
 
 const LONG_PRESS = 300; // ms
 let touch = null; // { data, source, slide, x0, y0, x, y, timer, started, ghost }
@@ -1344,7 +1307,7 @@ function touchPick(e, data, source, slide) {
   if (e.touches.length !== 1 || touch) return;
   const t = e.touches[0];
   touch = { data, source, slide, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, started: false };
-  // stop iOS from starting its own drag on the same press
+  // otherwise iOS starts its own drag
   touch.wasDraggable = source.draggable;
   source.draggable = false;
   touch.timer = setTimeout(beginTouchDrag, LONG_PRESS);
@@ -1373,7 +1336,7 @@ function beginTouchDrag() {
 
 function moveTouchDrag() {
   const { x, y, ghost } = touch;
-  // above the finger, so the finger doesn't hide it
+  // above the finger so it stays visible
   ghost.style.left = `${x - 24}px`;
   ghost.style.top = `${y - ghost.offsetHeight - 18}px`;
   const under = document.elementFromPoint(x, y);
@@ -1381,7 +1344,6 @@ function moveTouchDrag() {
   else { clearIndicator(); dropTarget = null; }
 }
 
-/** Scroll the canvas while the finger rests near its edge. */
 function autoScroll() {
   if (!touch?.started) return;
   const c = $('#canvas');
@@ -1435,7 +1397,7 @@ document.addEventListener('touchend', (e) => {
   const still = started && touch.data.id && Math.hypot(touch.x - touch.x0, touch.y - touch.y0) < 10;
   const at = { x: touch.x, y: touch.y, id: touch.data.id };
   releaseTouch();
-  if (still) { // held without moving: context menu, as a right click
+  if (still) { // long press = right click
     e.preventDefault();
     endDrag();
     if (!selectedSet.has(at.id)) select(at.id);
@@ -1451,16 +1413,15 @@ document.addEventListener('touchcancel', () => {
   releaseTouch();
 });
 
-// iOS Safari only shows :active (the tap feedback in style.css) when a touch listener exists
+// iOS Safari only applies :active when a touch listener exists
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-// No long-press menu / text magnifier on elements that can be dragged
+// no long-press callout / magnifier on draggables
 document.addEventListener('contextmenu', (e) => {
   if (e.target.closest?.('.tool')) e.preventDefault();
 });
 
-/* Double tap acts as double click (edit element text, rename tab). It is dispatched
-   right in touchend so the on-screen keyboard can open for the focused field. */
+// double tap = double click, dispatched in touchend so the keyboard can open
 let lastTap = null;
 let syntheticDblAt = 0;
 document.addEventListener('touchend', (e) => {
@@ -1471,25 +1432,24 @@ document.addEventListener('touchend', (e) => {
       && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
     lastTap = null;
     if (!e.target.closest('#diagram, .tab-name, .struct')) return;
-    e.preventDefault(); // keep the focus where the double click puts it
+    e.preventDefault(); // keep the focus from the double click
     syntheticDblAt = now;
     e.target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
   } else {
     lastTap = { target: e.target, time: now, x: t.clientX, y: t.clientY };
   }
 }, { passive: false });
-// If the browser also sends its own double click, handle it only once
+// skip the browser's own dblclick if we already sent one
 document.addEventListener('dblclick', (e) => {
   if (e.isTrusted && Date.now() - syntheticDblAt < 800) e.stopImmediatePropagation();
 }, true);
 
-/* ---------------- code export (generators in codegen.js) ---------------- */
+// code export, see codegen.js
 
 function showCode() {
   const body = document.createElement('div');
   const tabs = document.createElement('div');
   tabs.className = 'code-tabs';
-  // code block with the copy button in its top right corner
   const box = document.createElement('div');
   box.className = 'code-box';
   const pre = document.createElement('pre');
@@ -1521,7 +1481,7 @@ function showCode() {
   openInfo(tr('action.code'), body);
 }
 
-/* ---------------- files & image ---------------- */
+// files & image
 
 function download(blob, filename) {
   const file = new File([blob], filename, { type: blob.type });
@@ -1561,7 +1521,7 @@ $('#fileInput').addEventListener('change', async (e) => {
   }
 });
 
-/* ---------------- dialogs ---------------- */
+// dialogs
 
 function openInfo(title, content) {
   $('#infoTitle').textContent = title;
@@ -1598,7 +1558,6 @@ function showHelp() {
   openInfo(tr('help.title'), div);
 }
 
-/** About: what the app is, what it can do, and the legal notice. */
 function showAbout() {
   const div = document.createElement('div');
   div.className = 'about';
@@ -1617,7 +1576,7 @@ function showAbout() {
   openInfo(tr('action.about'), div);
 }
 
-/* start dialog */
+// start dialog
 function showStart() {
   let last = null;
   try { last = localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
@@ -1641,11 +1600,11 @@ $('#lastBtn').onclick = () => {
   } catch (e) { message(tr('msg.lastFailed')); }
 };
 $('#startDialog').addEventListener('close', () => {
-  saveLanguage(); // the language shown when starting is the chosen one
+  saveLanguage(); // starting confirms the shown language
   if (!project) newProject();
 });
 
-/* language choice: buttons in the start dialog, dropdown in the menu bar */
+// language: buttons in the start dialog, dropdown in the menu bar
 Object.entries(LANGS).forEach(([code, name]) => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -1663,7 +1622,7 @@ Object.entries(LANGS).forEach(([code, name]) => {
   $('#langItems').append(item);
 });
 
-/* ---------------- menus, tabs & shortcuts ---------------- */
+// menus, tabs & shortcuts
 
 const actions = {
   new: showStart,
@@ -1701,7 +1660,7 @@ document.querySelectorAll('.menu').forEach((menu) => {
   });
 });
 document.addEventListener('click', () => document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open')));
-// Commands that don't change the diagram can be used during a run; anything else ends it first
+// commands that don't change the diagram work during a run, anything else stops it
 const RUN_SAFE_ACTIONS = new Set(['save', 'code', 'image', 'info', 'about', 'copy', 'analyse', 'run']);
 document.querySelectorAll('[data-action]').forEach((b) => {
   b.onclick = () => {
@@ -1735,7 +1694,7 @@ $('#collapseBtn').onclick = () => {
   updateSidebarToggle();
 };
 
-// Text selected on the page (e.g. in a dialog) keeps the browser's own copy
+// selected page text keeps the browser's copy
 const hasTextSelection = () => !!window.getSelection()?.toString();
 
 document.addEventListener('keydown', (e) => {
@@ -1754,22 +1713,22 @@ document.addEventListener('keydown', (e) => {
     nudge(e.key === 'ArrowUp' ? -1 : 1);
     return;
   }
-  if (runner && !runner.done) { // while running: step, stop – no editing
+  if (runner && !runner.done) { // while running only step / stop
     if (e.key === 'Escape') stopRun();
     else if (e.key === 'F10' || e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); $('#runStep').click(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); stepBack(); }
     return;
   }
-  // finished or failed run: ← goes back to look at earlier steps (no other key is taken over)
+  // finished or failed run: ← steps back, nothing else
   if (runner && e.key === 'ArrowLeft' && !mod && canStepBack()) { e.preventDefault(); stepBack(); return; }
   if (mod && e.key === 'Enter') { e.preventDefault(); startRun(); return; }
   if (e.key === 'F3') { e.preventDefault(); toggleAnalyser(); return; }
   if (e.key === 'F1') { e.preventDefault(); showHelp(); return; }
-  // insert keys of the original: F5 instruction, F6 If, F7 For, F8 While, F9 Repeat, F10 Case,
-  // F11 call, F12 jump; Ctrl+F5 try, Ctrl+F6 parallel, Ctrl+F7 endless loop; Shift: before
+  // F5 instruction, F6 If, F7 For, F8 While, F9 Repeat, F10 Case, F11 call, F12 jump,
+  // Ctrl+F5 try, Ctrl+F6 parallel, Ctrl+F7 endless loop; Shift inserts before
   const insertKey = (mod ? { F5: 'try', F6: 'parallel', F7: 'forever' } : { F5: 'instruction', F6: 'if', F7: 'for', F8: 'while', F9: 'dowhile', F10: 'switch', F11: 'call', F12: 'jump' })[e.key];
   if (insertKey) { e.preventDefault(); insertNode(insertKey, e.shiftKey); return; }
-  // a focused button, link or divider keeps its own keys
+  // focused buttons, links and dividers keep their keys
   const onControl = document.activeElement?.closest?.('button, a, [role=separator], [tabindex]');
   if (!onControl && !mod && !e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
@@ -1797,24 +1756,22 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') select(null);
 });
 
-/* ---------------- boot ---------------- */
-// iOS zooms into a text field when it gets focus; maximum-scale stops that
-// (pinch-zoom still works – iOS ignores it for the user's own zooming)
+// boot
+// stop iOS zooming into focused fields (pinch zoom still works)
 if (IS_IOS) {
   const vp = document.querySelector('meta[name="viewport"]');
   vp.content += ', maximum-scale=1';
 }
-// Code fields: no auto-capitalising ("While") or autocorrect on iPad
+// no autocapitalise ("While") / autocorrect in code fields
 document.querySelectorAll('#askInput, #newTitle, #editText').forEach((f) => {
   f.setAttribute('autocapitalize', 'off');
   f.setAttribute('autocorrect', 'off');
   f.spellcheck = false;
 });
-// iOS greys out files whose type it doesn't know (.struct), so allow picking any file there
+// iOS greys out unknown types like .struct
 if (IS_IOS) $('#fileInput').removeAttribute('accept');
-// Offline support / installable web app
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
+  navigator.serviceWorker.register('sw.js').catch(() => { /* ignore */ });
 }
 applyLanguage();
 showStart();

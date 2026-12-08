@@ -1,5 +1,4 @@
-// Migrate preferences from older releases and expire only their known cookies.
-// A fresh browser receives no cookie writes.
+// moves settings from old releases out of cookies and expires those cookies
 (() => {
   const preferences = new Map([
     ['structorizer_lang', 'structorizer.language'],
@@ -18,10 +17,10 @@
       if (key) {
         try {
           if (localStorage.getItem(key) === null) localStorage.setItem(key, entry.slice(separator + 1));
-        } catch { /* Settings are optional. */ }
+        } catch { /* ignore */ }
       }
       const domains = ['', '; Domain=' + location.hostname];
-      // Analytics may have used the parent domain of this custom site.
+      // may have been set on the parent domain
       if (location.hostname === 'struct.labtoso.de' && (name.startsWith('_ga') || name === 'googtrans')) {
         domains.push('; Domain=labtoso.de');
       }
@@ -29,9 +28,9 @@
         for (const domain of domains) document.cookie = name + '=; Max-Age=0; Path=' + path + domain;
       }
     }
-  } catch { /* Cookies may be blocked entirely. */ }
+  } catch { /* ignore */ }
   try {
     localStorage.removeItem('structorizer-consent');
     localStorage.removeItem('structorizer-consent-at');
-  } catch { /* Storage may be unavailable. */ }
+  } catch { /* ignore */ }
 })();

@@ -1,12 +1,7 @@
 'use strict';
 
-/* =========================================================
-   Analyser: checks the diagram while you edit it and lists what looks wrong
-   (as the Analyser of the original Structorizer does). Click a message to
-   select its element. Toggle with Diagram → Analyser or F3.
-   Uses globals from app.js / codegen.js: project, diagram, childLists, find,
-   lines, norm, parseFor, signature, splitTop, mapCode, isDefault, DECL_RE, ASSIGN_RE.
-   ========================================================= */
+/* Analyser (F3): lists likely mistakes while editing, clicking one selects the element.
+   Uses globals from app.js / codegen.js. */
 
 const ANALYSER_KEY = 'structorizer.analyser';
 const LOOPS = new Set(['while', 'dowhile', 'for', 'forever']);
@@ -17,7 +12,7 @@ const NOT_VARIABLES = new Set(`true false null None True False and or not mod di
   eingabe ausgabe output lire leggi out in var let const final auto long short byte double boolean bool
   char string`.split(/\s+/));
 
-/** Names read in an expression (no function names, properties or words inside strings). */
+// names read in an expression (no function names, properties, strings)
 function readNames(text) {
   const code = mapCode(text || '', (t) => t, () => ' ');
   const names = [];
@@ -27,22 +22,21 @@ function readNames(text) {
   return names;
 }
 
-/** One statement line → { assigned: name | null, reads: [names] } */
+// -> { assigned: name | null, reads: [names] }
 function statementNames(line) {
   const s = norm(line);
   const body = s.replace(DECL_RE, '');
   const inc = /^(?:(?:\+\+|--)([A-Za-z_]\w*)|([A-Za-z_]\w*)(?:\+\+|--))$/.exec(body);
   if (inc) { const v = inc[1] || inc[2]; return { assigned: v, reads: [v] }; }
-  // element or field of an array / record: "a[i] <- x", "p.x <- 1" (creates it, as in the original)
+  // "a[i] <- x", "p.x <- 1" create the array / record
   const t = /^([A-Za-z_]\w*)((?:\[[^\]]*\]|\.\w+)+)\s*([+\-*/%]?=)(?!=)\s*([\s\S]+)$/.exec(body);
   if (t) return { assigned: t[1], reads: [...readNames(t[2].replace(/\.\w+/g, '')), ...readNames(t[4])] };
   const a = ASSIGN_RE.exec(body);
   if (a) return { assigned: a[1], reads: [...(a[2] !== '=' ? [a[1]] : []), ...readNames(a[3])] };
-  if (DECL_RE.test(s)) return { assigned: body.trim(), reads: [] }; // "int x" – exists from here on
+  if (DECL_RE.test(s)) return { assigned: body.trim(), reads: [] }; // "int x" exists from here on
   return { assigned: null, reads: readNames(s) };
 }
 
-/** Every name assigned somewhere inside these lists (deep). */
 function assignedIn(lists) {
   const out = new Set();
   lists.forEach((l) => walkNodes(l, (n) => {
@@ -60,7 +54,7 @@ function analyseProject() {
   const out = []; // { diagram, id, msg }
   const names = project.diagrams.map((d) => signature(d).name);
   const funcs = new Map(project.diagrams.map((d, i) => [names[i], { i, params: signature(d).params }]).filter(([, f]) => f.i > 0));
-  // variables are shared by all diagrams: whatever the main program assigns is known in functions
+  // variables are shared, so whatever main assigns is known in functions
   const globals = assignedIn([project.diagrams[0].body]);
 
   names.forEach((n, i) => {
@@ -76,7 +70,7 @@ function analyseProject() {
       warn(n, 'ana.undefined', { name: v });
     });
 
-    /** Walk a list with the set of names that surely have a value; returns the set afterwards. */
+    // known: names that surely have a value; returns the set afterwards
     function scan(list, known, loopDepth) {
       known = new Set(known);
       let ended = false;

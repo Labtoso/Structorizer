@@ -1,5 +1,4 @@
-/* Design: light or dark mode (dark is always the same very dark grey) and one accent colour
-   (--brand, set by themes.js from a preset or the colour picker). */
+/* light / dark mode; --brand is set by themes.js */
 :root {
   --brand: #4154be;
   --base: #f1f2f5; --sheet: #ffffff; --ink: #181a20; color-scheme: light;
@@ -37,7 +36,7 @@
 .palette h3 { letter-spacing: .09em; margin-bottom: 8px; }
 .tool { border: 1px solid var(--border); background: var(--surface); margin-bottom: 4px; }
 .tool i { background: var(--accent-soft); color: var(--accent-text); box-shadow: none; border-color: transparent; }
-/* canvas backgrounds: plain, dots, graph paper, lined paper, isometric */
+/* canvas backgrounds */
 #canvas { --glow: radial-gradient(ellipse at top left, var(--accent-soft), transparent 75%); background-color: var(--bg); }
 :root[data-bg="plain"] #canvas { background-image: var(--glow); background-size: 100% 100%; }
 :root[data-bg="dots"] #canvas, :root:not([data-bg]) #canvas { background-image: radial-gradient(var(--dot) 1px, transparent 1px), var(--glow); background-size: 20px 20px, 100% 100%; }
@@ -49,13 +48,13 @@
   background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
 }
 :root[data-bg="paper"] #canvas {
-  /* digital paper: a fine, slightly grainy texture instead of a pattern */
+  /* fine noise */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E");
   background-image: var(--grain), var(--glow); background-size: 220px 220px, 100% 100%;
 }
 :root[data-mode="dark"][data-bg="paper"] #canvas { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E"); }
 :root[data-bg="aurora"] #canvas {
-  /* soft light from the corners in the accent colour, fixed while the diagram scrolls */
+  /* accent glow from the corners */
   background-image:
     radial-gradient(60% 55% at 0% 0%, color-mix(in srgb, var(--brand) 26%, transparent), transparent 70%),
     radial-gradient(55% 60% at 100% 100%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%),
@@ -63,7 +62,7 @@
   background-size: 100% 100%; background-repeat: no-repeat;
 }
 :root[data-bg="iso"] #canvas {
-  /* isometric dot paper: rows offset by half a step, so neighbouring dots form equilateral triangles */
+  /* isometric dots: every other row shifted by half a step */
   --iso: color-mix(in srgb, var(--ink) 30%, var(--bg));
   background-image: radial-gradient(circle, var(--iso) 1.2px, transparent 1.4px), radial-gradient(circle, var(--iso) 1.2px, transparent 1.4px), var(--glow);
   background-size: 24px 41.57px, 24px 41.57px, 100% 100%;
