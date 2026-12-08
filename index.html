@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Structorizer</title>
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
-  <!-- Installable web app (iPad: Share → Add to Home Screen) -->
+  <!-- PWA -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
   <meta name="mobile-web-app-capable" content="yes">
@@ -20,7 +20,7 @@
   <script src="themes.js?v=5"></script>
 </head>
 <body>
-  <!-- Menu bar -->
+  <!-- menu bar -->
   <nav class="menubar">
     <div class="brand"><span class="logo"></span>Structorizer</div>
     <div class="menu">
@@ -74,7 +74,7 @@
     </div>
   </nav>
 
-  <!-- Tabs -->
+  <!-- tabs -->
   <div class="tabbar">
     <div id="tabs"></div>
     <button id="addTab" data-i18n-title="tab.add">+</button>
@@ -112,7 +112,7 @@
       <div id="analyser" hidden aria-live="polite"><h3 data-i18n="ana.title">Analyser</h3><ul id="anaList"></ul></div>
     </section>
 
-    <!-- Step-through run: controls, variables, output -->
+    <!-- run panel -->
     <aside id="runPanel" hidden>
       <header>
         <span data-i18n="run.title">Ausführen</span>
@@ -134,7 +134,7 @@
     </aside>
   </main>
 
-  <!-- Start dialog -->
+  <!-- start dialog -->
   <dialog id="startDialog">
     <div class="welcome-grid">
       <div class="welcome-cover">
@@ -194,13 +194,13 @@
     <footer><output id="imageStatus" aria-live="polite"></output><button id="imageSave" data-i18n="action.save" disabled>Download</button></footer>
   </dialog>
 
-  <!-- Generic info / code dialog -->
+  <!-- info / code dialog -->
   <dialog id="infoDialog" class="info">
     <header><span id="infoTitle">Information</span><button class="close" data-close data-i18n-title="common.close">×</button></header>
     <div id="infoBody"></div>
   </dialog>
 
-  <!-- Edit an element (double click / Enter / new element), like the editor of the original Structorizer -->
+  <!-- element editor -->
   <div id="ctxMenu" class="ctx-menu" role="menu" tabindex="-1" hidden></div>
 
   <dialog id="editDialog">
@@ -235,12 +235,12 @@
     </form>
   </dialog>
 
-  <!-- Small question dialog (replaces prompt / confirm, which some browsers block) -->
+  <!-- replaces prompt / confirm, some browsers block those -->
   <dialog id="askDialog">
     <form method="dialog">
       <h4 id="askTitle"></h4>
       <input id="askInput" autocomplete="off">
-      <!-- OK comes first so that Enter submits it (shown on the right via row-reverse) -->
+      <!-- OK first so Enter submits it, row-reverse puts it on the right -->
       <div class="ask-actions">
         <button value="ok" class="primary" id="askOk">OK</button>
         <button value="cancel" formnovalidate data-i18n="common.cancel">Abbrechen</button>
@@ -259,6 +259,6 @@
   <script src="select.js?v=1"></script>
   <script src="samples.js?v=2"></script>
   <script src="analyser.js?v=1"></script>
-  <script src="nsd.js?v=1"></script>
+  <script src="nsd.js?v=2"></script>
 </body>
 </html>

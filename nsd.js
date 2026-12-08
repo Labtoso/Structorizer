@@ -1,16 +1,10 @@
 'use strict';
 
-/* =========================================================
-   .nsd files (the XML format of the original Structorizer).
-   Open: every diagram of the file is added to the project as a new tab
-   (a "program" becomes the main diagram when the project is still empty).
-   Save: the current diagram is written as one .nsd file.
-   Texts use the original's conventions: "<-" for assignment, a repeat loop
-   holds its "until" condition, a for loop "for i <- 1 to 10 step 2".
-   Uses globals from app.js / codegen.js.
-   ========================================================= */
+/* .nsd files (XML of the original Structorizer). Every diagram in the file becomes a new tab;
+   a "program" becomes the main diagram if the project is still empty.
+   Texts: "<-" for assignment, repeat loops hold "until …", for loops "for i <- 1 to 10 step 2". */
 
-/* The original stores the lines of a text as "line 1","line 2" (quotes doubled inside). */
+// lines are stored as "line 1","line 2" with quotes doubled
 function parseCommaText(s) {
   if (!s) return [];
   const out = [];
@@ -34,10 +28,7 @@ function parseCommaText(s) {
   return out;
 }
 
-const commaText = (lines) => lines.map((l) => `"${l.replace(/"/g, '""')}"`).join(',');
-const xmlAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
-
-/* ---------------- import ---------------- */
+// import
 
 function nsdToProject(xml) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
@@ -59,7 +50,7 @@ function nsdChildren(container) {
   return [...(container?.children || [])].map(nsdElement).filter(Boolean);
 }
 
-/** Text from the original's syntax: "<-" and ":=" stay (the editor understands both). */
+// "<-" and ":=" stay, the editor understands both
 const nsdText = (el) => parseCommaText(el.getAttribute('text')).join('\n');
 
 function nsdElement(el) {
@@ -89,13 +80,13 @@ function nsdElement(el) {
       const bodies = childTags(el, 'qCase').map(nsdChildren);
       const labels = lines.slice(1);
       n.cases = labels.map((label, i) => ({ label, body: bodies[i] || [] }));
-      // "%" as the last label: no default branch in the original; this editor always has one
+      // "%" as last label means no default branch; we always have one
       const last = n.cases[n.cases.length - 1];
       if (!last || last.label.trim() === '%') {
         if (last) n.cases.pop();
         n.cases.push({ label: tr('case.default'), auto: true, body: (last && last.body) || [] });
       } else if (!isDefault(last)) {
-        // in the original the last branch is always the default one, whatever its label says
+        // the last branch is the default, whatever its label
         Object.assign(last, { label: tr('case.default'), auto: true });
       }
       if (n.cases.length < 2) n.cases.unshift({ label: '1', body: [] });
@@ -151,7 +142,6 @@ function nsdElement(el) {
   }
 }
 
-/** Add the diagrams of an .nsd file to the project (as in the Arranger of the original). */
 function importNsd(xml) {
   const diagrams = nsdToProject(xml);
   const empty = !project || (project.diagrams.length === 1 && !project.diagrams[0].body.length);
@@ -170,83 +160,4 @@ function importNsd(xml) {
   extentId = null;
   commit();
   if (!empty || !diagrams[0].program) message(tr('msg.nsdImported', { n: diagrams.length }));
-}
-
-/* ---------------- export ---------------- */
-
-function nsdAttrs(n) {
-  const comment = n.comment ? commaText(n.comment.split('\n')) : '';
-  return `comment="${xmlAttr(comment)}" color="${n.color || 'ffffff'}" disabled="${n.disabled ? 1 : 0}"`;
-}
-
-function nsdList(list, ind, tag) {
-  const p = '\t'.repeat(ind);
-  const inner = list.map((n) => nsdNode(n, ind + 1)).join('');
-  return `${p}<${tag}>\n${inner}${p}</${tag}>\n`;
-}
-
-const nsdTextAttr = (t) => xmlAttr(commaText((t || '').split('\n')));
-
-function nsdNode(n, ind) {
-  const p = '\t'.repeat(ind);
-  const text = n.auto && !['for', 'jump'].includes(n.type) ? '' : n.text;
-  switch (n.type) {
-    case 'instruction':
-    case 'call':
-    case 'jump':
-      return `${p}<${n.type} text="${nsdTextAttr(text)}" ${nsdAttrs(n)}${n.type === 'instruction' ? ' rotated="0"' : ''}></${n.type}>\n`;
-    case 'if':
-      return `${p}<alternative text="${nsdTextAttr(text)}" ${nsdAttrs(n)}>\n${nsdList(n.yes, ind + 1, 'qTrue')}${nsdList(n.no, ind + 1, 'qFalse')}${p}</alternative>\n`;
-    case 'switch': {
-      const labels = n.cases.map((c) => (isDefault(c) && c === n.cases[n.cases.length - 1] ? 'default' : c.label));
-      const body = n.cases.map((c) => nsdList(c.body, ind + 1, 'qCase')).join('');
-      return `${p}<case text="${xmlAttr(commaText([text, ...labels]))}" ${nsdAttrs(n)}>\n${body}${p}</case>\n`;
-    }
-    case 'for': {
-      const f = parseFor(n.text);
-      let attrs = '';
-      let t = n.text;
-      if (f?.kind === 'range') {
-        t = `for ${f.v} <- ${f.from} to ${f.to}${f.step !== '1' ? ` step ${f.step}` : ''}`;
-        attrs = `counterVar="${xmlAttr(f.v)}" startValue="${xmlAttr(f.from)}" endValue="${xmlAttr(f.to)}" stepConst="${xmlAttr(f.step)}" style="COUNTER"`;
-      } else if (f?.kind === 'in') {
-        t = `foreach ${f.v} in ${f.iter}`;
-        attrs = `counterVar="${xmlAttr(f.v)}" startValue="" stepConst="" style="TRAVERSAL" insep="in"`;
-      } else {
-        attrs = 'style="FREETEXT"';
-      }
-      return `${p}<for text="${nsdTextAttr(t)}" ${attrs} ${nsdAttrs(n)}>\n${nsdList(n.body, ind + 1, 'qFor')}${p}</for>\n`;
-    }
-    case 'while':
-      return `${p}<while text="${nsdTextAttr(text)}" ${nsdAttrs(n)}>\n${nsdList(n.body, ind + 1, 'qWhile')}${p}</while>\n`;
-    case 'dowhile': {
-      // the original only has repeat-until: "while c" becomes "until not (c)"
-      const u = untilText(n);
-      const t = u !== null ? u : text ? `not (${text})` : '';
-      return `${p}<repeat text="${nsdTextAttr(t)}" ${nsdAttrs(n)}>\n${nsdList(n.body, ind + 1, 'qRepeat')}${p}</repeat>\n`;
-    }
-    case 'forever':
-      return `${p}<forever ${nsdAttrs(n)}>\n${nsdList(n.body, ind + 1, 'qForever')}${p}</forever>\n`;
-    case 'try':
-      return `${p}<try text="${nsdTextAttr(text)}" ${nsdAttrs(n)}>\n${nsdList(n.body, ind + 1, 'qTry')}${nsdList(n.catch, ind + 1, 'qCatch')}${nsdList(n.fin, ind + 1, 'qFinally')}${p}</try>\n`;
-    case 'parallel':
-      return `${p}<parallel text="${nsdTextAttr(String(n.threads.length))}" ${nsdAttrs(n)}>\n${n.threads.map((t) => nsdList(t, ind + 1, 'qPara')).join('')}${p}</parallel>\n`;
-  }
-  return '';
-}
-
-function diagramToNsd(d, isMain) {
-  const today = new Date().toISOString().slice(0, 10);
-  return '<?xml version="1.0" encoding="UTF-8"?>\n'
-    + `<root xmlns:nsd="https://structorizer.fisch.lu" version="3.32" preRepeat="until" postFor="to" preReturn="return" postForIn="in" preWhile="while" output="OUTPUT" input="INPUT" preFor="for" preExit="exit" preLeave="leave" ignoreCase="true" preForIn="foreach" stepFor="step" created="${today}" changed="${today}" text="${nsdTextAttr(d.name)}" comment="${xmlAttr(d.comment ? commaText(d.comment.split('\n')) : '')}" color="ffffff" type="${isMain ? 'program' : 'sub'}" style="nice">\n`
-    + nsdList(d.body, 1, 'children')
-    + '</root>\n';
-}
-
-function saveNsd() {
-  if (!project) return;
-  const d = diagram();
-  const xml = diagramToNsd(d, project.active === 0);
-  const name = (signature(d).name || 'diagram').replace(/[\\/:*?"<>|]+/g, '_');
-  download(new Blob([xml], { type: 'application/xml' }), `${name}.nsd`);
 }

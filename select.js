@@ -1,7 +1,6 @@
 'use strict';
 
-// Native <select> lists look different in every browser. Each select gets a button and a list
-// in the app's own menu style; the select stays in the DOM (hidden) and keeps the value.
+// replaces the native <select> popup with one in the menu style; the hidden select keeps the value
 (() => {
   const chevron = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const check = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.2 5.8 10 11 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -123,9 +122,9 @@
     });
 
     select.addEventListener('change', sync);
-    // Translations replace the option texts; keep the button label in step.
+    // translations replace the option texts
     new MutationObserver(sync).observe(select, { subtree: true, childList: true, characterData: true, attributes: true });
-    // Setting select.value from code fires no event, so look again whenever the select's dialog opens.
+    // setting select.value fires no event, so re-sync when the dialog opens
     const dialog = select.closest('dialog');
     if (dialog) new MutationObserver(() => { if (dialog.open) sync(); else close(); }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
     sync();
