@@ -3,7 +3,7 @@
    when online (cache as fallback), other files are served from the cache and
    refreshed in the background. Bump VERSION whenever a precached file changes. */
 
-const VERSION = 'v27';
+const VERSION = 'v29';
 const CACHE = `structorizer-${VERSION}`;
 const SHELL = [
   './',
@@ -12,20 +12,23 @@ const SHELL = [
   'vendor/fonts/fonts.css',
   'vendor/fonts/inter-latin-wght-normal.woff2',
   'vendor/fonts/jetbrains-mono-latin-wght-normal.woff2',
-  'style.css?v=28',
-  'themes.css?v=4',
-  'themes.js?v=3',
-  'i18n.js?v=20',
-  'app.js?v=21',
-  'codegen.js?v=1',
-  'run.js?v=7',
+  'style.css?v=30',
+  'themes.css?v=6',
+  'themes.js?v=4',
+  'i18n.js?v=22',
+  'app.js?v=23',
+  'codegen.js?v=2',
+  'run.js?v=8',
   'samples.js?v=2',
+  'analyser.js?v=1',
+  'nsd.js?v=1',
   'favicon.svg?v=2',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png?v=2',
-  'workspace.js?v=4',
+  'workspace.js?v=5',
+  'select.js?v=1',
   'vendor/html2canvas/html2canvas.min.js',
 ];
 

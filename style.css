@@ -9,7 +9,7 @@
   --border: #e3e6ec;
   --text: #16181d;
   --muted: #6b7280;
-  --accent: #5b5bd6;
+  --accent: #5b5bd6; --on-accent: #fff;
   --accent-soft: #ecebff;
   --accent-text: #4343b8;
   --danger: #e5484d;
@@ -78,11 +78,24 @@ kbd { font-family: inherit; }
 
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 
-#langSelect {
-  margin-left: auto; max-width: 112px; padding: 5px 6px; font: inherit; font-size: 13px; color: var(--muted);
-  background: var(--surface); border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
+/* language: a menu like the others instead of the browser's own select list */
+.lang-menu { margin-left: 3px; }
+.lang-title {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
 }
-@media (hover: hover) { #langSelect:hover { color: var(--text); background: var(--hover); } }
+.lang-title svg { color: var(--muted); transition: transform .15s; }
+.lang-menu.open .lang-title svg { transform: rotate(180deg); }
+.lang-menu .menu-items { left: auto; right: 0; min-width: 170px; }
+.lang-menu .menu-items button svg { color: var(--accent); visibility: hidden; }
+.lang-menu .menu-items button.active { color: var(--accent-text); font-weight: 600; }
+.lang-menu .menu-items button.active svg { visibility: visible; }
+.menu-items a.menu-link {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 7px;
+  font-size: 13.5px; color: inherit; text-decoration: none;
+}
+.menu-items a.menu-link span:last-child { color: var(--muted); }
+@media (hover: hover) { .menu-items a.menu-link:hover { background: var(--hover); } }
 
 /* =========================================================
    Tabs
@@ -212,26 +225,31 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
    Structogram
    ========================================================= */
 .struct { flex: 1; display: flex; flex-direction: column; border: 1.5px solid var(--line); background: var(--paper); }
-.struct > .title { padding: 8px 14px 10px 26px; font-weight: 600; cursor: text; }
+.struct > .title { padding: 8px 26px 10px; font-weight: 700; cursor: text; }
+/* as in the original: a main program is a plain rectangle, a subroutine has rounded corners */
+.struct.sub { border-radius: 18px; overflow: hidden; }
 .seq { display: flex; flex-direction: column; background: var(--slot); min-height: 2.6em; transition: background .12s; }
 .seq.empty {
   background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(127,127,160,.07) 6px 12px);
 }
 .struct > .seq {
-  margin-left: 26px; margin-bottom: 14px;
-  border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  margin: 0 26px 26px; border: 1px solid var(--line);
 }
+/* an empty branch shows the empty-set sign */
+.seq.empty { align-items: center; justify-content: center; }
+.seq.empty::before { content: '∅'; color: var(--muted); font-size: 1.05em; pointer-events: none; }
 
 .el { background: var(--paper); position: relative; }
 .el.selected { outline: 2px solid var(--accent); outline-offset: -1px; z-index: 2; box-shadow: 0 0 0 5px var(--accent-soft); }
 .el > .head, .el > .foot, .el.instruction, .el.call, .el.jump { cursor: pointer; }
-.label { padding: 8px 12px; white-space: pre-wrap; word-break: break-word; min-height: 2.4em; line-height: 1.45; }
+.label { padding: 8px 12px; white-space: pre; word-break: break-word; min-height: 2.4em; line-height: 1.45; }
 @media (hover: hover) { .label:hover, .el > .head:hover { background-color: var(--el-hover); } }
 
 /* loops */
 .el > .body { margin-left: 26px; border-left: 1px solid var(--line); }
-.el.while > .body, .el.for > .body { border-top: 1px solid var(--line); margin-bottom: 1.1em; border-bottom: 1px solid var(--line); }
-.el.dowhile > .body { margin-top: 1.1em; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* while / for: bar on the left and the head on top (Γ), do-while: left and foot (L), endless: all three (C) */
+.el.while > .body, .el.for > .body { border-top: 1px solid var(--line); }
+.el.dowhile > .body { border-bottom: 1px solid var(--line); }
 
 /* jump: arrow-shaped left edge */
 .el.jump > .label { position: relative; padding-left: 26px; }
@@ -253,16 +271,16 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
 .el.call > .label { margin: 0 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 
 /* if / switch */
-.el.if > .head, .el.switch > .head { position: relative; min-height: 3.8em; }
+/* the height of an If / Case head is set in layoutDecisions so the condition fits above the diagonals */
+.el.if > .head, .el.switch > .head { position: relative; min-height: 3.2em; }
 .head svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .head svg line, .head svg path { stroke: var(--line); stroke-width: 1; fill: none; }
-.head .cond { text-align: center; padding: 6px 12px 1.7em; position: relative; white-space: pre-wrap; }
+.head .cond { text-align: center; padding: 6px 12px 0; min-height: 0; position: relative; white-space: pre; }
 .head .branch {
   position: absolute; bottom: 2px; font-size: 11.5px; padding: 0 5px; min-height: 0; color: var(--muted); font-weight: 500;
 }
 .head .branch:hover { background: none; }
-.el.switch > .head { min-height: 6em; }
-.el.switch > .head .cond { padding-bottom: 3.6em; }
+.el.switch > .head { min-height: 4.4em; }
 .el.switch > .head .branch {
   bottom: 0; padding: 2px 4px 3px; text-align: center; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
@@ -294,7 +312,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
   border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; font-size: 13px;
 }
 .run-btn i { font-style: normal; font-size: 11px; }
-@media (hover: hover) { .run-btn:hover { background: var(--accent); color: #fff; } }
+@media (hover: hover) { .run-btn:hover { background: var(--accent); color: var(--on-accent); } }
 
 #runPanel {
   width: 290px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow-y: auto;
@@ -325,7 +343,7 @@ body.collapsed .collapse .arrow { font-size: 18px; transform: rotate(180deg); }
   .run-controls button { padding: 8px 4px; }
 }
 @media (hover: hover) { .run-controls button:not(:disabled):hover { background: var(--hover); } }
-.run-controls .primary:not(:disabled), .run-controls .primary:not(:disabled):hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.run-controls .primary:not(:disabled), .run-controls .primary:not(:disabled):hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .run-controls button:disabled { opacity: .45; cursor: default; }
 .run-speed { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
 .run-speed input { flex: 1; accent-color: var(--accent); }
@@ -353,8 +371,8 @@ body.running .side-scroll { opacity: .45; }
 body.running #diagram .el.selected { outline: 0; box-shadow: none; }
 
 
-  :is([data-theme="oled"], [data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) #diagram .run-current, :is([data-theme="oled"], [data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) #runVars tr.changed td { background: #4a3a10 !important; }
-  :is([data-theme="oled"], [data-theme="midnight"], [data-theme="system-dark"], [data-theme="ember"]) .run-status.done { background: #12321f; color: #5fd08f; }
+  :root[data-mode="dark"] #diagram .run-current, :root[data-mode="dark"] #runVars tr.changed td { background: #4a3a10 !important; }
+  :root[data-mode="dark"] .run-status.done { background: #12321f; color: #5fd08f; }
 /* Narrow windows and portrait iPad: the run panel sits at the bottom (two columns) so the
    diagram keeps the full width */
 @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
@@ -415,7 +433,7 @@ dialog::backdrop { background: rgba(15, 17, 21, .35); backdrop-filter: blur(4px)
 #startDialog .lang-picker button { width: auto; margin: 0; padding: 7px 2px; font-size: 12.5px; font-weight: 500; }
 #startDialog .lang-picker button.active,
 #startDialog .lang-picker button.active:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-#createBtn:not(:disabled), #startDialog button.primary:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+#createBtn:not(:disabled), #startDialog button.primary:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 @media (hover: hover) { #createBtn:not(:disabled):hover, #startDialog button.primary:not(:disabled):hover { background: var(--accent); filter: brightness(1.08); } }
 #startDialog button.primary { margin: 0; }
 
@@ -429,7 +447,7 @@ dialog::backdrop { background: rgba(15, 17, 21, .35); backdrop-filter: blur(4px)
 .ask-actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; margin-top: 16px; }
 .ask-actions button { padding: 8px 14px; border-radius: 9px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); }
 @media (hover: hover) { .ask-actions button:hover { background: var(--hover); } }
-.ask-actions .primary, .ask-actions .primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ask-actions .primary, .ask-actions .primary:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 #editDialog { width: min(520px, calc(100vw - 32px)); padding: 20px; margin-top: max(24px, 8vh); }
 #editDialog h4 { margin: 0 0 4px; font-size: 16px; }
@@ -474,7 +492,7 @@ dialog.info .close {
 @media (hover: hover) { .sample:hover { border-color: var(--accent); background: var(--accent-soft); } }
 @media (hover: none) { .sample:active { border-color: var(--accent); background: var(--accent-soft); } }
 .insert-btn {
-  padding: 8px 16px; border-radius: 9px; border: 0; font-weight: 600; background: var(--accent); color: #fff;
+  padding: 8px 16px; border-radius: 9px; border: 0; font-weight: 600; background: var(--accent); color: var(--on-accent);
 }
 @media (hover: hover) { .insert-btn:hover { filter: brightness(1.08); } }
 .code-tabs { display: flex; gap: 4px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; width: fit-content; }
@@ -523,7 +541,7 @@ dialog.info .close {
   input, textarea, select { font-size: max(16px, 1em) !important; }
 }
 @media (hover: none) {
-  .menu-items button:not(:disabled):active, .tool:active, .tab:active, .collapse:active, #langSelect:active,
+  .menu-items button:not(:disabled):active, .tool:active, .tab:active, .collapse:active, .lang-title:active,
   .props .small:active, .prop-actions button:not(:disabled):active, .run-controls button:not(:disabled):active,
   #startDialog button:not(:disabled):active, .ask-actions button:active, dialog.info .close:active,
   #runPanel .close:active, .code-tabs button:active { background: var(--hover); }
@@ -546,7 +564,7 @@ dialog.info .close {
   .case-row button { min-width: 40px; }
   .collapse { height: 44px; }
   /* iOS zooms into fields with text smaller than 16px */
-  .props textarea, .props input, #startDialog input, #askDialog input, #langSelect { font-size: 16px; }
+  .props textarea, .props input, #startDialog input, #askDialog input { font-size: 16px; }
   .label { min-height: 2.8em; }
 }
 
@@ -574,7 +592,7 @@ body.collapsed #sidebarGrip { display: none; }
 .image-preview img { display: block; max-width: 100%; max-height: 43vh; object-fit: contain; }
 .image-preview img[hidden] { display: none; }
 #imageDialog footer { margin-top: 14px; }
-#imageSave { padding: 9px 15px; border: 0; border-radius: 8px; background: var(--accent); color: white; font-weight: 600; }
+#imageSave { padding: 9px 15px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 #imageSave:disabled { opacity: .55; }
 .export-stage { position: absolute; left: -100000px; top: 0; width: max-content; min-width: 384px; padding: 20px;
   --paper: #fff; --line: #283446; --slot: #f0f3f8; --muted: #46556a; color: #172334; background: var(--paper); }
@@ -602,3 +620,145 @@ body.collapsed #sidebarGrip { display: none; }
   content: ''; position: absolute; inset: 0 auto 0 calc(50% - 1px);
   width: 3px; background: var(--accent); border-radius: 2px;
 }
+
+/* =========================================================
+   Endless loop, try-catch, element options, Analyser
+   ========================================================= */
+.el.forever > .body { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.el.forever > .head { min-height: 1.6em; padding-top: 4px; padding-bottom: 4px; }
+.el.forever > .foot { min-height: 1.4em; padding: 0; cursor: pointer; }
+/* try: the three parts are boxes inset on both sides, "catch" gets a small arrow mark */
+.el.try > .body { margin: 0 26px; border: 1px solid var(--line); }
+.el.try > .kw { font-weight: 600; min-height: 1.8em; padding-top: 4px; padding-bottom: 4px; cursor: pointer; }
+.el.try > .mid { position: relative; padding-left: 30px; }
+.el.try > .mid.catch::before {
+  content: ''; position: absolute; left: 12px; top: 50%; width: 10px; height: 14px; transform: translateY(-50%);
+  background: var(--line); clip-path: polygon(0 0, 100% 50%, 0 100%, 0 calc(100% - 1.5px), calc(100% - 2.5px) 50%, 0 1.5px);
+}
+.el.try > .foot { min-height: 1.4em; padding: 0; cursor: pointer; }
+.el.collapsed > .head { cursor: pointer; font-style: italic; border-left: 6px double var(--line); }
+
+/* colour: a tint over the paper, so it works in light and dark themes */
+.el[data-color] { background: color-mix(in srgb, var(--el-color) 42%, var(--paper)); }
+.el.disabled { opacity: .45; }
+.el.disabled > .label, .el.disabled > .head { text-decoration: line-through; text-decoration-color: var(--muted); }
+.el.has-comment::after {
+  content: ''; position: absolute; top: 0; right: 0; width: 0; height: 0; pointer-events: none;
+  border-top: 9px solid var(--accent); border-left: 9px solid transparent;
+}
+.el.breakpoint::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--danger); z-index: 1; pointer-events: none;
+}
+.export-stage .el.has-comment::after, .export-stage .el.breakpoint::before { display: none; }
+
+.el-options { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.opt-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 8px; }
+.props .opt-checks label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--text); cursor: pointer; }
+.props .opt-checks input { display: inline-block; width: auto; margin: 0; accent-color: var(--accent); }
+.opt-checks label[hidden] { display: none !important; }
+.opt-colors { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.swatch {
+  aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 50%; border: 1px solid var(--border); cursor: pointer;
+  background: var(--swatch, linear-gradient(135deg, var(--surface) 45%, var(--danger) 45% 55%, var(--surface) 55%));
+}
+.swatch[aria-checked=true] { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+#analyser {
+  margin-top: 14px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; font-size: 13px; width: max-content; min-width: 100%;
+}
+#analyser[hidden] { display: none; }
+#analyser h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+#analyser ul { margin: 0; padding: 0; list-style: none; }
+#analyser li { padding: 4px 6px; border-radius: 6px; cursor: pointer; display: flex; gap: 8px; }
+#analyser li::before { content: '⚠'; color: #c58a00; }
+#analyser li.ok { cursor: default; color: var(--muted); }
+#analyser li.ok::before { content: '✓'; color: #1a7f45; }
+@media (hover: hover) { #analyser li:not(.ok):hover { background: var(--hover); } }
+
+/* As in the original, the last element of a branch is stretched to the bottom of the branch,
+   so shorter branches don't leave an empty grey area below their elements. */
+.seq:not(.empty) > .el:last-child { flex: 1 1 auto; display: flex; flex-direction: column; }
+.seq > .el:last-child > .label:only-child,
+.seq > .el:last-child > .body:last-child,
+.seq > .el:last-child > .cols:last-child { flex: 1 1 auto; }
+.seq > .el.dowhile:last-child > .body, .seq > .el.forever:last-child > .body,
+.seq > .el.try:last-child > .body:nth-of-type(6) { flex: 1 1 auto; }
+.seq > .el.jump:last-child > .label { flex: 1 1 auto; }
+.seq > .el.call:last-child > .label { flex: 1 1 auto; }
+.seq > .el.parallel:last-child > .cols { flex: 1 1 auto; }
+/* a branch is never narrower than its content (texts are not wrapped, as in the original) */
+.el.if > .cols > .seq:not(.empty) { min-width: min-content; }
+
+/* element editor */
+#editDialog .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 10px 0; }
+#editDialog input:not([type=checkbox]) {
+  display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: 15px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; outline: none;
+}
+#editDialog input:not([type=checkbox]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+#editDialog #editComment { font: 14px/1.45 "Inter", system-ui, sans-serif; }
+#editDialog .opt-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#editDialog .opt-checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
+#editDialog .opt-checks input { accent-color: var(--accent); }
+#editDialog [hidden] { display: none !important; }
+
+/* About */
+.about { max-width: 460px; }
+.about-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.about-logo { width: 52px; height: 52px; border-radius: 14px; box-shadow: var(--shadow); }
+.about-head h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+.about-head p { margin: 2px 0 0; color: var(--accent-text); font-weight: 600; font-size: 14px; }
+.about-lead { margin: 0 0 12px; line-height: 1.55; }
+#infoBody .about-points, .about-points { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.about-points li {
+  padding: 9px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); line-height: 1.45; font-size: 13.5px;
+}
+.about-points b { color: var(--accent-text); }
+.about-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted);
+}
+.about-foot a { color: var(--accent-text); font-weight: 600; text-decoration: none; }
+.about-foot a:hover { text-decoration: underline; }
+
+/* Custom dropdowns (select.js): the browser's own list is replaced by one in the app's menu style */
+.cselect { position: relative; display: block; min-width: 0; }
+.cselect-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.cselect-button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0;
+  padding: 8px 10px; font: inherit; font-weight: 500; text-align: left; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; transition: border-color .12s, background .12s;
+}
+.cselect-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cselect-button svg { flex: none; color: var(--muted); transition: transform .15s; }
+.cselect.open .cselect-button { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cselect.open .cselect-button svg { transform: rotate(180deg); }
+@media (hover: hover) { .cselect-button:not(:disabled):hover { border-color: var(--muted); } }
+.cselect-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cselect-list {
+  display: none; position: fixed; inset: auto; margin: 0; z-index: 60; max-height: min(320px, 60vh); overflow-y: auto;
+  padding: 6px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg);
+}
+.cselect.open .cselect-list { display: block; animation: pop .12s ease-out; }
+.cselect-list button {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 7px 10px;
+  border: 0; border-radius: 7px; background: none; font: inherit; font-size: 13.5px; font-weight: 500; text-align: left; white-space: nowrap; color: var(--text);
+}
+.cselect-list button svg { color: var(--accent); visibility: hidden; flex: none; }
+.cselect-list button small { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
+.cselect-list button small:empty { display: none; }
+.cselect-list button.active { color: var(--accent-text); font-weight: 600; }
+.cselect-list button.active svg { visibility: visible; }
+@media (hover: hover) { .cselect-list button:hover { background: var(--hover); } }
+.cselect-list button:focus-visible { outline: none; background: var(--hover); }
+@media (pointer: coarse) { .cselect-list button { padding: 11px 12px; font-size: 15px; } }
+
+/* Everything that can be clicked shows the hand cursor */
+button, select, summary, a[href], label, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="option"], [role="tab"],
+input[type="checkbox"], input[type="radio"], input[type="color"], input[type="file"], input[type="range"],
+.menu-title, .tab, .tab-name, .tool, .swatch, .accent-swatch, .accent-custom, .cp-hue, .seg button, .bg-grid button,
+.el > .head, .el > .foot, .el.instruction, .el.call, .el.jump, #analyser li:not(.ok) { cursor: pointer; }
+.tool:active { cursor: grabbing; }
+label:has(> input:not([type="checkbox"], [type="radio"])), label:has(> textarea) { cursor: default; }
+button:disabled, [aria-disabled="true"] { cursor: default; }
