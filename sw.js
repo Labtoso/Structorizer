@@ -3,20 +3,20 @@
    when online (cache as fallback), other files are served from the cache and
    refreshed in the background. Bump VERSION whenever a precached file changes. */
 
-const VERSION = 'v29';
+const VERSION = 'v30';
 const CACHE = `structorizer-${VERSION}`;
 const SHELL = [
   './',
   'index.html',
   'clear-old-cookies.js',
-  'vendor/fonts/fonts.css',
-  'vendor/fonts/inter-latin-wght-normal.woff2',
-  'vendor/fonts/jetbrains-mono-latin-wght-normal.woff2',
-  'style.css?v=30',
-  'themes.css?v=6',
-  'themes.js?v=4',
-  'i18n.js?v=22',
-  'app.js?v=23',
+  'vendor/fonts/fonts.css?v=2',
+  'vendor/fonts/instrument-sans-latin.woff2',
+  'vendor/fonts/instrument-sans-latin-ext.woff2',
+  'style.css?v=31',
+  'themes.css?v=7',
+  'themes.js?v=5',
+  'i18n.js?v=23',
+  'app.js?v=24',
   'codegen.js?v=2',
   'run.js?v=8',
   'samples.js?v=2',

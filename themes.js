@@ -9,7 +9,7 @@
     { name: 'Ember', color: '#b85c34' }, { name: 'Slate', color: '#446671' },
     { name: 'Forest', color: '#297854' }, { name: 'Ruby', color: '#c0364a' },
   ];
-  const BACKGROUNDS = ['plain', 'dots', 'grid', 'lines', 'iso'];
+  const BACKGROUNDS = ['plain', 'dots', 'grid', 'paper', 'iso', 'aurora'];
   const system = matchMedia('(prefers-color-scheme: dark)');
 
   let state = { mode: 'system', accent: '#4154be', bg: 'dots' };
@@ -23,6 +23,8 @@
     }
   } catch { /* storage can be disabled */ }
 
+  if (state.bg === 'lines') state.bg = 'paper'; // "lined" was replaced by the paper texture
+  if (!BACKGROUNDS.includes(state.bg)) state.bg = 'dots';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* keep for this session */ } };
 
   /* ---------- colour helpers ---------- */
