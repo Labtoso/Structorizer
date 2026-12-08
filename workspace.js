@@ -1,5 +1,32 @@
 'use strict';
 
+// html2canvas 1.4 cannot read modern colour syntax (color-mix() computes to color(srgb …)),
+// so every such colour in the export copy is turned into plain rgba() first.
+const COLOR_PROPS = ['color', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color',
+  'border-left-color', 'outline-color', 'text-decoration-color', 'fill', 'stroke'];
+let colorCanvas = null;
+function plainColor(value) {
+  colorCanvas ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  colorCanvas.clearRect(0, 0, 1, 1);
+  colorCanvas.fillStyle = '#000';
+  colorCanvas.fillStyle = value;
+  colorCanvas.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = colorCanvas.getImageData(0, 0, 1, 1).data;
+  return `rgba(${r}, ${g}, ${b}, ${Math.round(a / 2.55) / 100})`;
+}
+function plainColors(stage) {
+  const modern = /color\(|oklch|oklab|lab\(|lch\(|hwb\(/;
+  for (const el of [stage, ...stage.querySelectorAll('*')]) {
+    const style = getComputedStyle(el);
+    for (const prop of COLOR_PROPS) {
+      const value = style.getPropertyValue(prop);
+      if (modern.test(value)) el.style.setProperty(prop, plainColor(value));
+    }
+    if (modern.test(style.boxShadow)) el.style.boxShadow = 'none';
+    if (modern.test(style.backgroundImage)) el.style.backgroundImage = 'none';
+  }
+}
+
 // Render an independent copy so changing export settings never disturbs the editor.
 function openImageExport() {
   if (!project) return;
@@ -35,12 +62,7 @@ function openImageExport() {
       while (!closed && dialog.open) {
         const requested = revision;
         const mode = $('#imageMode').value;
-        const widthInput = $('#imageWidth');
-        if (!widthInput.validity.valid) {
-          status.textContent = tr('image.invalidWidth');
-          return;
-        }
-        const width = widthInput.valueAsNumber;
+        const width = Number($('#imageWidth').value) || 1920;
         const fontScale = Number($('#imageFont').value);
         const jpeg = $('#imageFormat').value === 'JPEG';
         const stage = document.createElement('div');
@@ -65,7 +87,8 @@ function openImageExport() {
           }
           const scale = width / stage.offsetWidth;
           const height = Math.ceil(stage.offsetHeight * scale);
-          if (width * height > 16777216 || Math.max(width, height) > 16384) throw new RangeError();
+          if (width * height > 268435456 || Math.max(width, height) > 16384) throw new RangeError();
+          plainColors(stage);
           // Embedded SVGs are rendered as standalone images by html2canvas.
           for (const svg of stage.querySelectorAll('svg')) {
             const bounds = svg.getBoundingClientRect();
