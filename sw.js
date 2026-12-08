@@ -2,7 +2,7 @@
 // pages network first, everything else stale-while-revalidate.
 // bump VERSION when a precached file changes
 
-const VERSION = 'v32';
+const VERSION = 'v33';
 const CACHE = `structorizer-${VERSION}`;
 const SHELL = [
   './',
