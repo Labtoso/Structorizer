@@ -470,7 +470,7 @@ const I18N = {
 Object.assign(I18N.de, {
   'appearance.mode': 'Modus', 'appearance.light': 'Hell', 'appearance.dark': 'Dunkel', 'appearance.accent': 'Akzentfarbe', 'appearance.custom': 'Eigene Farbe', 'appearance.background': 'Hintergrund',
   'bg.plain': 'Schlicht', 'bg.dots': 'Punkte', 'bg.grid': 'Karo', 'bg.paper': 'Papier', 'bg.aurora': 'Polarlicht', 'bg.iso': 'Isometrisch',
-  'action.help': 'Hilfe & Tastenkürzel', 'action.about': 'Über Structorizer', 'action.imprint': 'Impressum', 'help.title': 'Hilfe',
+  'action.help': 'Hilfe & Tastenkürzel', 'action.about': 'Über Structorizer', 'action.imprint': 'Impressum', 'action.privacy': 'Datenschutz', 'help.title': 'Hilfe',
   'about.tagline': 'Struktogramme. Einfach. Im Browser.',
   'about.lead': 'Zeichne Nassi-Shneiderman-Diagramme per Drag &amp; Drop, bearbeite sie wie im klassischen Structorizer und sieh zu, wie dein Algorithmus Schritt für Schritt läuft.',
   'about.p1': '<b>Zeichnen</b> – alle Elemente von der Anweisung bis Try-Catch, mit Farben, Kommentaren und Haltepunkten',
@@ -517,7 +517,7 @@ Object.assign(I18N.de, {
 Object.assign(I18N.en, {
   'appearance.mode': 'Mode', 'appearance.light': 'Light', 'appearance.dark': 'Dark', 'appearance.accent': 'Accent colour', 'appearance.custom': 'Custom colour', 'appearance.background': 'Background',
   'bg.plain': 'Plain', 'bg.dots': 'Dots', 'bg.grid': 'Graph paper', 'bg.paper': 'Paper', 'bg.aurora': 'Aurora', 'bg.iso': 'Isometric',
-  'action.help': 'Help & shortcuts', 'action.about': 'About Structorizer', 'action.imprint': 'Legal notice', 'help.title': 'Help',
+  'action.help': 'Help & shortcuts', 'action.about': 'About Structorizer', 'action.imprint': 'Legal notice', 'action.privacy': 'Privacy', 'help.title': 'Help',
   'about.tagline': 'Structograms. Simple. In your browser.',
   'about.lead': 'Draw Nassi-Shneiderman diagrams by drag &amp; drop, edit them like in the classic Structorizer and watch your algorithm run step by step.',
   'about.p1': '<b>Draw</b> – every element from statement to try-catch, with colours, comments and breakpoints',
@@ -564,7 +564,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.fr, {
   'appearance.mode': 'Mode', 'appearance.light': 'Clair', 'appearance.dark': 'Sombre', 'appearance.accent': "Couleur d'accent", 'appearance.custom': 'Couleur personnalisée', 'appearance.background': 'Fond',
   'bg.plain': 'Uni', 'bg.dots': 'Points', 'bg.grid': 'Quadrillé', 'bg.paper': 'Papier', 'bg.aurora': 'Aurore', 'bg.iso': 'Isométrique',
-  'action.help': 'Aide et raccourcis', 'action.about': 'À propos de Structorizer', 'action.imprint': 'Mentions légales', 'help.title': 'Aide',
+  'action.help': 'Aide et raccourcis', 'action.about': 'À propos de Structorizer', 'action.imprint': 'Mentions légales', 'action.privacy': 'Confidentialité', 'help.title': 'Aide',
   'for.var': 'Variable de comptage', 'for.from': 'Valeur de départ', 'for.to': 'Valeur finale', 'for.step': 'Pas',
   'case.labels': 'Valeurs (une par ligne)', 'case.defaultLabel': 'Libellé du cas par défaut',
   'thread.count': 'Nombre de branches', 'opt.disabledLong': 'Désactivé (ni exécuté, ni exporté)',
@@ -600,7 +600,7 @@ Object.assign(I18N.fr, {
 Object.assign(I18N.it, {
   'appearance.mode': 'Modalità', 'appearance.light': 'Chiaro', 'appearance.dark': 'Scuro', 'appearance.accent': 'Colore principale', 'appearance.custom': 'Colore personalizzato', 'appearance.background': 'Sfondo',
   'bg.plain': 'Semplice', 'bg.dots': 'Punti', 'bg.grid': 'Quadretti', 'bg.paper': 'Carta', 'bg.aurora': 'Aurora', 'bg.iso': 'Isometrico',
-  'action.help': 'Guida e scorciatoie', 'action.about': 'Informazioni su Structorizer', 'action.imprint': 'Note legali', 'help.title': 'Guida',
+  'action.help': 'Guida e scorciatoie', 'action.about': 'Informazioni su Structorizer', 'action.imprint': 'Note legali', 'action.privacy': 'Privacy', 'help.title': 'Guida',
   'for.var': 'Variabile contatore', 'for.from': 'Valore iniziale', 'for.to': 'Valore finale', 'for.step': 'Passo',
   'case.labels': 'Valori (uno per riga)', 'case.defaultLabel': 'Etichetta del caso predefinito',
   'thread.count': 'Numero di rami', 'opt.disabledLong': 'Disattivato (non eseguito, non esportato)',
